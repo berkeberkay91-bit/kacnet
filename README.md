@@ -50,15 +50,28 @@ bash kurulum/ayar.sh adsensePubId ca-pub-1234567890123456      # AdSense (reklam
 ## Yeni yıl parametreleri nasıl eklenir?
 
 Asgari ücret aralık sonunda, gelir vergisi dilimleri yılın son günlerinde, kıdem tazminatı tavanı ocak başında
-açıklanır. Hepsi açıklandığında:
+açıklanır. Geçiş iki aşamalıdır.
+
+**Aşama 1 — asgari ücret açıklandığı gün (yıl dönmeden).** `veri/parametreler.json` içindeki `sonrakiYil`
+alanını doldurun ve `surum` tarihini güncelleyin:
+
+```json
+"sonrakiYil": { "yil": 2027, "asgariBrut": 0, "asgariNet": 0, "aciklanmaTarihi": "YYYY-AA-GG", "kaynak": "https://www.csgb.gov.tr/..." }
+```
+
+`asgariBrut` ve `asgariNet` Bakanlığın açıkladığı aylık tutarlardır. Test, brütün resmî neti kuruşu kuruşuna
+verdiğini ve kaynağın resmî bir site olduğunu denetler. Bu alan dolunca asgari ücret sayfası ile bütün zam
+senaryosu sayfaları açıklanan tutarı gösterir; diğer maaş hesapları eski yılın parametreleriyle sürer.
+
+**Aşama 2 — vergi dilimleri de yayımlandığında (yıl geçişi).**
 
 1. `veri/parametreler.json` içinde `yillar` altına yeni yılın bloğunu ekleyin (bir önceki yılı kopyalayıp
    değiştirin). Zorunlu alanlar: `asgariUcret` (brüt), `resmiAsgariNet` ve `resmiAsgariMaliyet` (Bakanlığın
    açıkladığı tutarlar; test bunlarla sağlama yapar), `sgk` oranları ve `tavanCarpani`, `gelirVergisi` dilimleri
    (ücret gelirleri tarifesi), `damgaOrani`, `kidemTavani` (ocakta tek satır; temmuzda ikinci satır eklenir),
    `engellilikIndirimi`, `issizlikOdenegi`.
-2. `guncelYil` ve `surum` alanlarını güncelleyin; `kaynaklar` listesindeki bağlantıları yeni yılın resmî
-   yayınlarıyla değiştirin.
+2. `guncelYil` ve `surum` alanlarını güncelleyin; `sonrakiYil` alanını bir sonraki yıla taşıyıp değerlerini
+   `null` yapın; `kaynaklar` listesindeki bağlantıları yeni yılın resmî yayınlarıyla değiştirin.
 3. `veri/asgari-ucret-gecmis.json` dosyasına yeni dönemi ekleyin.
 4. `node --test` çalıştırın. “Resmî sağlama” testi her yıl bloğu için kendiliğinden koşar; geçmiyorsa
    parametrelerden biri yanlıştır, yayına göndermeyin.

@@ -1,6 +1,7 @@
 {
   "surum": "2026-12-07",
   "guncelYil": 2026,
+  "sonrakiYil": { "yil": 2027, "asgariBrut": null, "asgariNet": null, "aciklanmaTarihi": null, "kaynak": null },
   "yillar": {
     "2026": {
       "asgariUcret": [{ "ay": 1, "brut": 33030.0 }],

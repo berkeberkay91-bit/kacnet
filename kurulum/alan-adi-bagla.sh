@@ -40,4 +40,8 @@ DNS yayıldıktan sonra (çoğu zaman 1 saat içinde) HTTPS'i zorunlu kılın:
   gh api -X PUT repos/$DEPO/pages -F https_enforced=true
 
 Eski github.io adresi yeni alan adına kendiliğinden yönlenir.
+
+Site yeni adreste açıldıktan sonra bütün sayfaları arama motorlarına bir kez bildirin:
+
+  node src/site/yapi.js && node src/site/indexnow.js hepsi
 BILGI

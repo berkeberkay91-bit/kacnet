@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { yillikBordro, nettenBrute, brutBul, asgariUcret, tarifeVergisi, yuvarla, ozet } from '../src/ortak/bordro.js';
 import { sureHesapla, kidemTazminati, ihbarHaftasi, ihbarTazminati, issizlikOdenegi, fazlaMesai } from '../src/ortak/tazminat.js';
 import { sayiOku, yuzde, tl, tam, binde } from '../src/ortak/bicim.js';
+import { aciklananAsgari } from '../src/site/sayfalar/asgari.js';
 
 const P = JSON.parse(readFileSync(new URL('../veri/parametreler.json', import.meta.url), 'utf8'));
 const p = P.yillar['2026'];
@@ -166,4 +167,31 @@ test('biçimlendirme ve sayı okuma', () => {
   assert.equal(tl(41234.5), '41.234,50 TL');
   assert.equal(tam(50000), '50.000');
   assert.equal(tam(28075.5), '28.075,50');
+});
+
+test('gelecek yıl: açıklanan asgari ücret alanı tutarlıdır ve resmî neti verir', () => {
+  const s = P.sonrakiYil;
+  const guncel = P.yillar[String(P.guncelYil)];
+  assert.equal(s.yil, P.guncelYil + 1, 'sonrakiYil.yil, guncelYil + 1 olmalı');
+  const a = aciklananAsgari(P, guncel, P.guncelYil);
+  if (s.asgariBrut === null) {
+    assert.equal(a, null); // açıklanmadıysa sayfalarda bölüm üretilmez
+    return;
+  }
+  // Açıklandıysa: resmî brüt, resmî neti kuruşu kuruşuna vermeli; kaynak resmî bir site olmalı.
+  assert.equal(a.au.net, s.asgariNet, 'açıklanan brüt asgari ücret resmî neti vermiyor');
+  assert.ok(a.oran > 0 && a.oran < 1.5, 'zam oranı makul aralıkta değil');
+  assert.match(s.aciklanmaTarihi, /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(s.kaynak, /^https:\/\/[^ /]*\.gov\.tr\//);
+});
+
+test('gelecek yıl: açıklanmış tutarla hesap (örnek veriyle)', () => {
+  const sonrakiYil = { yil: 2027, asgariBrut: 42939, asgariNet: 36498.15, aciklanmaTarihi: '2026-12-25', kaynak: 'https://www.csgb.gov.tr/' };
+  const a = aciklananAsgari({ ...P, sonrakiYil }, p, 2026);
+  assert.equal(a.au.net, 36498.15);
+  assert.equal(a.oran, 0.3);
+  assert.equal(a.netArtis, 8422.65);
+  assert.equal(a.kayit.maliyet, 53137.01);
+  // Yıl uyuşmuyorsa (ör. yıl döndükten sonra alan eski kaldıysa) bölüm üretilmez.
+  assert.equal(aciklananAsgari({ ...P, sonrakiYil: { ...sonrakiYil, yil: 2028 } }, p, 2026), null);
 });

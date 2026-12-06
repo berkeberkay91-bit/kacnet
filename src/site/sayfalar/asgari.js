@@ -16,6 +16,42 @@ function senaryo(p, oran) {
   return { ps, au, kayit: ayHesapla(ps, 1, au.brut).kayit, bugun };
 }
 
+/**
+ * Gelecek yılın asgari ücreti açıklanmış ama yıl henüz dönmemişse açıklanan tutarın hesabını verir.
+ * Asgari ücret gelir ve damga vergisinden istisna olduğu için neti vergi dilimlerine bağlı değildir;
+ * bu yüzden yeni yılın dilimleri yayımlanmadan da doğru hesaplanır. Açıklanmadıysa null döner.
+ */
+export function aciklananAsgari(P, p, yil) {
+  const s = P.sonrakiYil;
+  if (!s || !(s.asgariBrut > 0) || s.yil !== yil + 1) return null;
+  const bugun = asgariUcret(p, 12);
+  const ps = { ...p, asgariUcret: [{ ay: 1, brut: s.asgariBrut }] };
+  const au = asgariUcret(ps, 1);
+  return {
+    yil: s.yil,
+    au,
+    kayit: ayHesapla(ps, 1, au.brut).kayit,
+    oran: Math.round((au.brut / bugun.brut - 1) * 10000) / 10000,
+    netArtis: yuvarla(au.net - bugun.net),
+    tarih: s.aciklanmaTarihi,
+    kaynak: s.kaynak,
+  };
+}
+
+function aciklananBolumu(B, a) {
+  const { p, yil } = B;
+  return `<h2>${a.yil} asgari ücreti ne kadar oldu?</h2>
+<p class="yanit"><strong>${a.yil} yılı asgari ücreti net ${tl(a.au.net)}, brüt ${tl(a.au.brut)} olarak açıklandı.</strong> ${yil} yılındaki tutara göre artış ${yuzde(a.oran)} oranındadır; net asgari ücret aylık ${tl(a.netArtis)} artar. Yeni tutar 1 Ocak ${a.yil} tarihinden itibaren geçerlidir.</p>
+${dokumTablosu([
+    [`${a.yil} brüt asgari ücret`, tl(a.au.brut)],
+    [`SGK işçi payı (${yuzde(p.sgk.isciOran)})`, `− ${tl(a.au.sgk)}`],
+    [`İşsizlik sigortası işçi payı (${yuzde(p.sgk.isciIssizlikOran)})`, `− ${tl(a.au.issizlik)}`],
+    [`${a.yil} net asgari ücret`, tl(a.au.net), 'toplam'],
+    ['İşverene maliyet (teşviksiz, yürürlükteki prim oranlarıyla)', tl(a.kayit.maliyet)],
+  ])}
+<p class="not">${a.kaynak ? `Kaynak: <a href="${a.kaynak}" rel="nofollow noopener">resmî açıklama</a>${a.tarih ? ` (${tarihYaz(a.tarih)})` : ''}. ` : ''}${a.yil} yılının gelir vergisi dilimleri yayımlandığında bu sitedeki bütün maaş hesapları ${a.yil} yılına geçecektir; o zamana kadar diğer sayfalar ${yil} parametreleriyle hesaplar.</p>`;
+}
+
 function dovizBolumu(B, au, dil = 'tr') {
   const { kur } = B;
   if (!kur) return '';
@@ -108,8 +144,12 @@ ${dokumTablosu([
       ['İşsizlik maaşı — üst sınır (net)', tl(ust.net)],
     ])}
 ${dovizBolumu(B, au)}
-<h2>${yil + 1} asgari ücreti ne kadar olacak?</h2>
-<p>${yil + 1} asgari ücreti açıklandığında bu sayfa güncellenecektir. O zamana kadar farklı zam oranlarında net ve brüt asgari ücretin ne olacağını <a href="${u(SENARYO_YOLU)}">${yil + 1} asgari ücret zam senaryoları</a> sayfasında görebilirsiniz.</p>
+${
+      aciklananAsgari(B.S.P, p, yil)
+        ? aciklananBolumu(B, aciklananAsgari(B.S.P, p, yil))
+        : `<h2>${yil + 1} asgari ücreti ne kadar olacak?</h2>
+<p>${yil + 1} asgari ücreti ${tarihYaz(B.S.P.surum)} itibarıyla açıklanmadı; açıklandığında bu sayfa güncellenecektir. O zamana kadar farklı zam oranlarında net ve brüt asgari ücretin ne olacağını <a href="${u(SENARYO_YOLU)}">${yil + 1} asgari ücret zam senaryoları</a> sayfasında görebilirsiniz.</p>`
+    }
 <h2>Yıllara göre asgari ücret</h2>
 ${gecmisTablosu(B)}`,
   };
@@ -119,6 +159,7 @@ function senaryoMerkezi(B) {
   const { p, yil, u } = B;
   const hedef = yil + 1;
   const bugun = asgariUcret(p, 12);
+  const acik = aciklananAsgari(B.S.P, p, yil);
   const satirlar = ZAM_ORANLARI.map((n) => {
     const s = senaryo(p, n);
     return `<tr><th scope="row"><a href="${u(zamYolu(n))}">%${n}</a></th><td>${sayi(s.au.brut)}</td><td class="net">${sayi(s.au.net)}</td><td>${sayi(s.au.net - bugun.net)}</td><td>${sayi(s.kayit.maliyet)}</td></tr>`;
@@ -129,8 +170,12 @@ function senaryoMerkezi(B) {
     aciklama: `${hedef} asgari ücreti için zam senaryoları: %10 ile %60 arasındaki her zam oranında net ve brüt asgari ücret, aylık net artış ve işverene maliyet tablosu.`,
     kirinti: [['/asgari-ucret/', `Asgari ücret ${yil}`]],
     icerik: `<h1>${hedef} asgari ücret zam senaryoları</h1>
-<p class="yanit"><strong>${hedef} asgari ücreti henüz açıklanmadı.</strong> Aşağıdaki tablo, bugünkü brüt asgari ücrete (${tl(bugun.brut)}) %10 ile %60 arasında zam yapılması hâlinde net ve brüt asgari ücretin ne olacağını gösterir.</p>
-<p class="uyari">Bu rakamlar resmî değildir. ${yil} yılında geçerli kesinti oranlarının ve asgari ücretin gelir ve damga vergisi istisnasının ${hedef} yılında da sürdüğü varsayımıyla hesaplanmıştır. Resmî tutar günlük brüt ücret üzerinden belirlendiği için birkaç lira farklı çıkabilir.</p>
+<p class="yanit">${
+      acik
+        ? `<strong>${hedef} asgari ücreti açıklandı: net ${tl(acik.au.net)}, brüt ${tl(acik.au.brut)} (zam oranı ${yuzde(acik.oran)}).</strong> Ayrıntılar <a href="${u('/asgari-ucret/')}">asgari ücret</a> sayfasındadır. Aşağıdaki tablo, ${yil} yılı brüt asgari ücretine (${tl(bugun.brut)}) %10 ile %60 arasında zam yapılması hâlinde tutarın ne olacağını karşılaştırma amacıyla gösterir.`
+        : `<strong>${hedef} asgari ücreti ${tarihYaz(B.S.P.surum)} itibarıyla açıklanmadı.</strong> Aşağıdaki tablo, bugünkü brüt asgari ücrete (${tl(bugun.brut)}) %10 ile %60 arasında zam yapılması hâlinde net ve brüt asgari ücretin ne olacağını gösterir.`
+    }</p>
+<p class="uyari">Tablodaki rakamlar resmî değildir. ${yil} yılında geçerli kesinti oranlarının ve asgari ücretin gelir ve damga vergisi istisnasının ${hedef} yılında da sürdüğü varsayımıyla hesaplanmıştır. Resmî tutar günlük brüt ücret üzerinden belirlendiği için birkaç lira farklı çıkabilir.</p>
 <div class="tablo-kap"><table class="tablo"><thead><tr><th scope="col">Zam oranı</th><th scope="col">Brüt</th><th scope="col">Net</th><th scope="col">Aylık net artış</th><th scope="col">İşverene maliyet</th></tr></thead><tbody>${satirlar}</tbody></table></div>
 <p class="not">Tutarlar TL'dir. İşverene maliyet, teşviksiz aylık tutardır. Bugünkü net asgari ücret ${tl(bugun.net)}'dir.</p>
 <h2>Senaryolar nasıl hesaplanıyor?</h2>
@@ -149,6 +194,7 @@ function senaryoSayfasi(B, n) {
   const satir = (ad, eski, yeni) => `<tr><th scope="row">${ad}</th><td>${sayi(eski)}</td><td class="net">${sayi(yeni)}</td><td>${sayi(yeni - eski)}</td></tr>`;
   const komsu = ZAM_ORANLARI.filter((x) => x !== n && Math.abs(x - n) <= 4);
   const netArtis = au.net - bugun.net;
+  const acik = aciklananAsgari(B.S.P, p, yil);
   return {
     yol: zamYolu(n),
     baslik: `Asgari Ücrete Yüzde ${n} Zam Gelirse Ne Kadar Olur? (${hedef})`,
@@ -156,7 +202,11 @@ function senaryoSayfasi(B, n) {
     kirinti: [['/asgari-ucret/', `Asgari ücret ${yil}`], [SENARYO_YOLU, `${hedef} zam senaryoları`]],
     icerik: `<h1>Asgari ücrete %${n} zam gelirse ne kadar olur?</h1>
 <p class="yanit"><strong>Asgari ücrete %${n} zam yapılırsa net asgari ücret ${tl(au.net)}, brüt asgari ücret ${tl(au.brut)} olur.</strong> Bugünkü net asgari ücret ${tl(bugun.net)} olduğuna göre bu, aylık ${tl(netArtis)}, yıllık ${tl(netArtis * 12)} net artış demektir.</p>
-<p class="uyari">Bu bir senaryodur; ${hedef} asgari ücreti henüz açıklanmadı. Hesap, ${yil} yılında geçerli kesinti oranlarının ve asgari ücretin gelir ve damga vergisi istisnasının ${hedef} yılında da sürdüğü varsayımına dayanır. Resmî tutar günlük brüt ücret üzerinden belirlendiği için birkaç lira farklı çıkabilir.</p>
+<p class="uyari">${
+      acik
+        ? `${hedef} asgari ücreti net ${tl(acik.au.net)}, brüt ${tl(acik.au.brut)} olarak açıklandı (zam oranı ${yuzde(acik.oran)}); ayrıntılar <a href="${u('/asgari-ucret/')}">asgari ücret</a> sayfasındadır. Bu sayfa, zam %${n} olsaydı tutarın ne olacağını gösteren bir senaryodur.`
+        : `Bu bir senaryodur; ${hedef} asgari ücreti ${tarihYaz(B.S.P.surum)} itibarıyla açıklanmadı.`
+    } Hesap, ${yil} yılında geçerli kesinti oranlarının ve asgari ücretin gelir ve damga vergisi istisnasının ${hedef} yılında da sürdüğü varsayımına dayanır. Resmî tutar günlük brüt ücret üzerinden belirlendiği için birkaç lira farklı çıkabilir.</p>
 ${ozetKartlari([
       { etiket: `%${n} zamlı net`, deger: tl(au.net), vurgu: true },
       { etiket: `%${n} zamlı brüt`, deger: tl(au.brut) },
