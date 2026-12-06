@@ -1,0 +1,22 @@
+{
+  "kaynak": {
+    "ad": "Çalışma ve Sosyal Güvenlik Bakanlığı — Yıllar itibarıyla net ve brüt asgari ücretler",
+    "url": "https://csgb.gov.tr/Media/t2qlvwrg/asgari-%C3%BCcret-net-br%C3%BCt-i%C5%9Fverene-maliyet.pdf"
+  },
+  "not": "2016–2021 net tutarlarına bekâr çalışanın asgari geçim indirimi dâhildir. Asgari geçim indirimi 2022'de kaldırılmış, yerine asgari ücretin gelir ve damga vergisi istisnası getirilmiştir.",
+  "donemler": [
+    { "donem": "2016", "brut": 1647.0, "net": 1300.99 },
+    { "donem": "2017", "brut": 1777.5, "net": 1404.06 },
+    { "donem": "2018", "brut": 2029.5, "net": 1603.12 },
+    { "donem": "2019", "brut": 2558.4, "net": 2020.9 },
+    { "donem": "2020", "brut": 2943.0, "net": 2324.71 },
+    { "donem": "2021", "brut": 3577.5, "net": 2825.9 },
+    { "donem": "2022 (Ocak–Haziran)", "brut": 5004.0, "net": 4253.4 },
+    { "donem": "2022 (Temmuz–Aralık)", "brut": 6471.0, "net": 5500.35 },
+    { "donem": "2023 (Ocak–Haziran)", "brut": 10008.0, "net": 8506.8 },
+    { "donem": "2023 (Temmuz–Aralık)", "brut": 13414.5, "net": 11402.32 },
+    { "donem": "2024", "brut": 20002.5, "net": 17002.12 },
+    { "donem": "2025", "brut": 26005.5, "net": 22104.67 },
+    { "donem": "2026", "brut": 33030.0, "net": 28075.5 }
+  ]
+}

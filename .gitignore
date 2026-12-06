@@ -1,0 +1,6 @@
+dist/
+.gecici/
+node_modules/
+.DS_Store
+.claude/
+DEVIR.md

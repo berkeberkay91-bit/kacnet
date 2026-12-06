@@ -1,0 +1,54 @@
+{
+  "surum": "2026-12-07",
+  "guncelYil": 2026,
+  "yillar": {
+    "2026": {
+      "asgariUcret": [{ "ay": 1, "brut": 33030.0 }],
+      "resmiAsgariNet": 28075.5,
+      "resmiAsgariMaliyet": { "tesviksiz": 40874.63, "genel": 40214.03, "imalat": 39223.13 },
+      "asgariUcretDestegi": 1270,
+      "sgk": {
+        "isciOran": 0.14,
+        "isciIssizlikOran": 0.01,
+        "isverenOran": 0.2175,
+        "isverenIssizlikOran": 0.02,
+        "tesvikPuani": { "genel": 0.02, "imalat": 0.05 },
+        "tavanCarpani": 9
+      },
+      "gelirVergisi": [
+        { "ust": 190000, "oran": 0.15 },
+        { "ust": 400000, "oran": 0.2 },
+        { "ust": 1500000, "oran": 0.27 },
+        { "ust": 5300000, "oran": 0.35 },
+        { "ust": null, "oran": 0.4 }
+      ],
+      "damgaOrani": 0.00759,
+      "kidemTavani": [
+        { "ay": 1, "tutar": 64948.77 },
+        { "ay": 7, "tutar": 73729.87 }
+      ],
+      "engellilikIndirimi": { "1": 12000, "2": 7000, "3": 3000 },
+      "issizlikOdenegi": {
+        "oran": 0.4,
+        "tavanOrani": 0.8,
+        "sureler": [
+          { "primGun": 600, "gun": 180 },
+          { "primGun": 900, "gun": 240 },
+          { "primGun": 1080, "gun": 300 }
+        ]
+      }
+    }
+  },
+  "kaynaklar": [
+    { "konu": "Asgari ücret (brüt, net, işverene maliyet)", "ad": "Çalışma ve Sosyal Güvenlik Bakanlığı — Asgari Ücret", "url": "https://csgb.gov.tr/poco-pages/asgari-ucret/" },
+    { "konu": "Asgari Ücret Tespit Komisyonu Kararı", "ad": "Resmî Gazete, 26.12.2025, Sayı 33119", "url": "https://www.resmigazete.gov.tr/eskiler/2025/12/20251226.htm" },
+    { "konu": "SGK işveren ve işçi prim oranları", "ad": "Sosyal Güvenlik Kurumu — İşveren Prim Oranları", "url": "https://www.sgk.gov.tr/Content/Post/c7812ea8-5087-413f-aeb5-d3c1d153e11a/Isveren-Prim-Oranlari-2026-01-13-04-52-38" },
+    { "konu": "Prime esas kazanç alt ve üst sınırı", "ad": "Sosyal Güvenlik Kurumu — Prime Esas Kazanç Miktarları", "url": "https://www.sgk.gov.tr/Content/Post/2e0c9e1a-2cfe-4456-af10-49d3de0c58ba/Prime-Esas-Kazanc-Miktarlari-2026-01-14-10-35-39" },
+    { "konu": "İşveren payı, prim tavanı çarpanı ve teşvik puanı değişiklikleri", "ad": "7566 sayılı Kanun — Resmî Gazete, 19.12.2025, Sayı 33112", "url": "https://www.resmigazete.gov.tr/eskiler/2025/12/20251219-1.htm" },
+    { "konu": "Gelir vergisi tarifesi ve engellilik indirimi", "ad": "Gelir Vergisi Genel Tebliği (Seri No: 332) — Resmî Gazete, 31.12.2025, Sayı 33124 (5. Mükerrer)", "url": "https://www.resmigazete.gov.tr/eskiler/2025/12/20251231M5-30.pdf" },
+    { "konu": "Asgari ücret gelir vergisi ve damga vergisi istisnası", "ad": "Gelir Vergisi Genel Tebliği (Seri No: 319) — Resmî Gazete, 27.01.2022", "url": "https://www.resmigazete.gov.tr/eskiler/2022/01/20220127-5.htm" },
+    { "konu": "Kıdem tazminatı tavanı", "ad": "Çalışma ve Sosyal Güvenlik Bakanlığı — Kıdem Tazminatı Tavanı (1980–2026)", "url": "https://www.csgb.gov.tr/Media/ydelgoxf/kidem-tazminati-yillar-1980-2026.pdf" },
+    { "konu": "İşsizlik ödeneği hesabı", "ad": "İŞKUR — İşsizlik ödeneği miktarı nasıl hesaplanmaktadır?", "url": "https://www.iskur.gov.tr/sikca-sorulan-sorular/issizlik-sigortasi/issizlik-odenegi-miktari-nasil-hesaplanmaktadir/" },
+    { "konu": "Sigorta primi teşvik ve indirimleri", "ad": "Sosyal Güvenlik Kurumu — Güncel Sigorta Primi Teşvik, Destek ve İndirimleri", "url": "https://www.sgk.gov.tr/Content/Post/c52f99f0-da6c-4029-9b9a-a0d6f96a6a42/Guncel-Sigorta-Primi-Tesvik-Destek-ve-Indirimleri-2026-08-04-10-29-55" }
+  ]
+}

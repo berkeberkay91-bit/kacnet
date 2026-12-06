@@ -1,0 +1,15 @@
+{
+  "name": "kacnet",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "KaçNet — Türkiye maaş ve bordro hesaplayıcıları. Bağımlılıksız statik site üreticisi.",
+  "scripts": {
+    "test": "node --test",
+    "build": "node src/site/yapi.js",
+    "onizle": "node src/site/onizle.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
