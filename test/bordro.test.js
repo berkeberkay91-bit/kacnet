@@ -19,10 +19,23 @@ test('resmî sağlama: her yılın brüt asgari ücreti resmî neti ve işveren 
     const b = yillikBordro(py, au.brut);
     // Asgari ücretin neti yıl boyunca değişmez (gelir ve damga vergisi istisnası).
     for (const a of b.aylar) assert.equal(a.net, py.resmiAsgariNet, `${yil} ${a.ay}. ay net`);
-    assert.equal(b.aylar[0].maliyet, py.resmiAsgariMaliyet.tesviksiz, `${yil} teşviksiz maliyet`);
-    assert.equal(b.aylar[0].tesvik.genel.maliyet, py.resmiAsgariMaliyet.genel, `${yil} 2 puan teşvikli maliyet`);
-    assert.equal(b.aylar[0].tesvik.imalat.maliyet, py.resmiAsgariMaliyet.imalat, `${yil} 5 puan teşvikli maliyet`);
+    // Resmî olarak yayımlanan işveren maliyetlerinin her biri sınanır; en az biri verilmiş olmalıdır
+    // (yayımlanmamış olan null bırakılır, tahmin yazılmaz).
+    const hesaplanan = { tesviksiz: b.aylar[0].maliyet, genel: b.aylar[0].tesvik.genel.maliyet, imalat: b.aylar[0].tesvik.imalat.maliyet };
+    const verilen = Object.keys(hesaplanan).filter((k) => py.resmiAsgariMaliyet[k] != null);
+    assert.ok(verilen.length >= 1, `${yil}: en az bir resmî işveren maliyeti girilmeli`);
+    for (const k of verilen) assert.equal(hesaplanan[k], py.resmiAsgariMaliyet[k], `${yil} işveren maliyeti (${k})`);
   }
+});
+
+test('asgari ücret geçmişi: son dönem güncel yılın tutarlarıyla aynıdır', () => {
+  const G = JSON.parse(readFileSync(new URL('../veri/asgari-ucret-gecmis.json', import.meta.url), 'utf8'));
+  const son = G.donemler.at(-1);
+  assert.ok(son.donem.startsWith(String(P.guncelYil)), 'geçmiş tablosunda güncel yıl yok');
+  const au = asgariUcret(P.yillar[String(P.guncelYil)], 12);
+  assert.equal(son.brut, au.brut, 'geçmiş tablosunun son brütü güncel asgari ücretle aynı değil');
+  assert.equal(son.net, au.net, 'geçmiş tablosunun son neti güncel asgari ücretle aynı değil');
+  for (let i = 1; i < G.donemler.length; i += 1) assert.ok(G.donemler[i].brut > G.donemler[i - 1].brut, 'dönemler artan sırada olmalı');
 });
 
 test('2026 asgari ücret kesintileri ve SGK tavanı (ÇSGB, SGK)', () => {
@@ -194,4 +207,41 @@ test('gelecek yıl: açıklanmış tutarla hesap (örnek veriyle)', () => {
   assert.equal(a.kayit.maliyet, 53137.01);
   // Yıl uyuşmuyorsa (ör. yıl döndükten sonra alan eski kaldıysa) bölüm üretilmez.
   assert.equal(aciklananAsgari({ ...P, sonrakiYil: { ...sonrakiYil, yil: 2028 } }, p, 2026), null);
+});
+
+test('veri bütünlüğü: her yıl bloğu eksiksiz, sıralı ve bir önceki yılla tutarlıdır', () => {
+  assert.ok(P.yillar[String(P.guncelYil)], 'guncelYil için yıl bloğu yok');
+  assert.match(P.surum, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(new Date(P.surum).getTime() <= Date.now() + 86_400_000, 'surum gelecekte bir tarih olamaz');
+  // Her kaynak resmî bir kurumun sitesi olmalı.
+  assert.ok(P.kaynaklar.length >= 5);
+  for (const k of P.kaynaklar) assert.match(k.url, /^https:\/\/[^ /]*\.gov\.tr\//, `resmî olmayan kaynak: ${k.url}`);
+
+  const yillar = Object.keys(P.yillar).map(Number).sort((a, b) => a - b);
+  for (const yil of yillar) {
+    const py = P.yillar[String(yil)];
+    const d = py.gelirVergisi;
+    assert.ok(d.length >= 3, `${yil}: gelir vergisi tarifesi eksik`);
+    assert.equal(d.at(-1).ust, null, `${yil}: son dilimin üst sınırı null olmalı`);
+    for (let i = 0; i < d.length; i += 1) {
+      assert.ok(d[i].oran > 0 && d[i].oran <= 0.5, `${yil}: dilim oranı aralık dışında`);
+      if (i > 0) assert.ok(d[i].oran > d[i - 1].oran, `${yil}: dilim oranları artan olmalı`);
+      if (i > 0 && d[i].ust !== null) assert.ok(d[i].ust > d[i - 1].ust, `${yil}: dilim sınırları artan olmalı`);
+    }
+    assert.equal(py.asgariUcret[0].ay, 1);
+    assert.equal(py.kidemTavani[0].ay, 1);
+    for (const o of [py.sgk.isciOran, py.sgk.isciIssizlikOran, py.sgk.isverenOran, py.sgk.isverenIssizlikOran]) assert.ok(o > 0 && o < 0.4);
+    assert.ok(py.damgaOrani > 0.005 && py.damgaOrani < 0.01, `${yil}: damga vergisi oranı aralık dışında`);
+
+    // Nominal tutarlar bir önceki yılın gerisine düşmez; düşüyorsa veri yanlış girilmiştir.
+    const onceki = P.yillar[String(yil - 1)];
+    if (!onceki) continue;
+    assert.ok(py.asgariUcret[0].brut >= onceki.asgariUcret.at(-1).brut, `${yil}: asgari ücret önceki yıldan düşük`);
+    assert.ok(py.asgariUcret[0].brut <= onceki.asgariUcret.at(-1).brut * 2.5, `${yil}: asgari ücret artışı makul değil`);
+    assert.ok(py.kidemTavani[0].tutar >= onceki.kidemTavani.at(-1).tutar, `${yil}: kıdem tavanı önceki dönemden düşük`);
+    for (let i = 0; i < Math.min(d.length, onceki.gelirVergisi.length) - 1; i += 1) {
+      assert.ok(d[i].ust >= onceki.gelirVergisi[i].ust, `${yil}: ${i + 1}. dilim sınırı önceki yıldan düşük`);
+      assert.ok(d[i].ust <= onceki.gelirVergisi[i].ust * 2.5, `${yil}: ${i + 1}. dilim sınırı artışı makul değil`);
+    }
+  }
 });

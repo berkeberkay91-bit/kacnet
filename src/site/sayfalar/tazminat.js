@@ -30,7 +30,11 @@ ${alan('Giydirilmiş brüt ücret (TL)', tutar('brut', '60.000'))}
 <h2>Kıdem tazminatı nasıl hesaplanır?</h2>
 <p>Kıdem tazminatı, çalışılan her tam yıl için 30 günlük giydirilmiş brüt ücret tutarındadır; bir yıldan artan süreler ay ve gün olarak oranlanır. Hesapta esas alınan ücret, çıkış tarihinde geçerli kıdem tazminatı tavanını aşamaz. Kıdem tazminatından yalnızca damga vergisi (${binde(p.damgaOrani)}) kesilir; gelir vergisi ve SGK primi kesilmez.</p>
 <h2>${yil} kıdem tazminatı tavanı</h2>
-${dokumTablosu(p.kidemTavani.map((k) => [k.ay === 1 ? `1 Ocak – 30 Haziran ${yil}` : `1 Temmuz – 31 Aralık ${yil}`, tl(k.tutar)]))}
+${dokumTablosu(p.kidemTavani.map((k) => [k.ay === 1 ? `1 Ocak – 30 Haziran ${yil}` : `1 Temmuz – 31 Aralık ${yil}`, tl(k.tutar) + (k.gecici ? ' (geçici)' : '')]))}${
+      p.kidemTavani.some((k) => k.gecici)
+        ? `\n<p class="uyari">Bu dönemin kıdem tazminatı tavanı henüz açıklanmadı. Açıklanana kadar hesapta son açıklanan tavan kullanılır; yeni tavan dönemin ilk gününden itibaren geçerli olacağı için tavana takılan hesaplar değişebilir.</p>`
+        : ''
+    }
 <p>Tavan, memur maaş katsayılarıyla birlikte yılda iki kez (Ocak ve Temmuz) güncellenir. Brüt ücreti tavanın üstünde olan çalışanın tazminatı tavan tutarı üzerinden hesaplanır.</p>
 <h2>Giydirilmiş brüt ücret nedir?</h2>
 <p>Çıplak brüt ücrete, düzenli ve süreklilik taşıyan para ve para ile ölçülebilen menfaatlerin (yemek ve yol yardımı, düzenli prim ve ikramiye, yakacak yardımı gibi) aylık karşılığı eklenerek bulunur. Bir defaya mahsus ödemeler ile fazla mesai ücreti hesaba katılmaz.</p>

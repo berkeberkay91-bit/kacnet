@@ -85,7 +85,7 @@ function temelRakamlar(B) {
     ['SGK işçi payı + işsizlik işçi payı', `${yuzde(p.sgk.isciOran)} + ${yuzde(p.sgk.isciIssizlikOran)}`],
     ['SGK işveren payı + işsizlik işveren payı', `${yuzde(p.sgk.isverenOran)} + ${yuzde(p.sgk.isverenIssizlikOran)}`],
     ['Damga vergisi oranı', binde(p.damgaOrani)],
-    [`<a href="${u('/kidem-tazminati-hesaplama/')}">Kıdem tazminatı tavanı</a> (${p.kidemTavani.length > 1 ? 'Ocak–Haziran / Temmuz–Aralık' : 'Ocak–Haziran'})`, p.kidemTavani.map((k) => tl(k.tutar)).join(' / ')],
+    [`<a href="${u('/kidem-tazminati-hesaplama/')}">Kıdem tazminatı tavanı</a> (${p.kidemTavani.length > 1 ? 'Ocak–Haziran / Temmuz–Aralık' : 'Ocak–Haziran'})`, p.kidemTavani.map((k) => tl(k.tutar) + (k.gecici ? ' (geçici)' : '')).join(' / ')],
     [`<a href="${u('/gelir-vergisi-dilimleri/')}">Gelir vergisi ilk dilim sınırı</a>`, `${tam(p.gelirVergisi[0].ust)} TL (${yuzde(p.gelirVergisi[0].oran)})`],
   ]).replace('<tbody>', `<caption class="not">${yil} yılı temel bordro rakamları</caption><tbody>`);
 }

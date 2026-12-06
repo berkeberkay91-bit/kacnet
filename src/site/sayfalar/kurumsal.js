@@ -59,7 +59,7 @@ function yontemSayfasi(B) {
 <tr><th scope="row">Prime esas kazanç tavanı (asgari ücretin ${p.sgk.tavanCarpani} katı)</th><td>${tl(au.sgkTavani)}</td></tr>
 <tr><th scope="row">Gelir vergisi tarifesi (ücret)</th><td>${d.map((x, i) => `${x.ust === null ? `${tam(d[i - 1].ust)} TL üstü` : `${tam(x.ust)} TL'ye kadar`} ${yuzde(x.oran)}`).join('<br>')}</td></tr>
 <tr><th scope="row">Damga vergisi oranı</th><td>${binde(p.damgaOrani)}</td></tr>
-<tr><th scope="row">Kıdem tazminatı tavanı (${p.kidemTavani.length > 1 ? 'Ocak–Haziran / Temmuz–Aralık' : 'Ocak–Haziran'})</th><td>${p.kidemTavani.map((k) => tl(k.tutar)).join(' / ')}</td></tr>
+<tr><th scope="row">Kıdem tazminatı tavanı (${p.kidemTavani.length > 1 ? 'Ocak–Haziran / Temmuz–Aralık' : 'Ocak–Haziran'})</th><td>${p.kidemTavani.map((k) => tl(k.tutar) + (k.gecici ? ' (geçici)' : '')).join(' / ')}</td></tr>
 </tbody></table></div>
 <h2>Brütten nete hesap yöntemi</h2>
 <ol>

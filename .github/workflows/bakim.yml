@@ -1,0 +1,46 @@
+name: Bakım denetimi
+
+# Zamanlanmış bakım görevinin `claude/` dallarına gönderdiği veri güncellemelerini sınar ve geçenleri
+# yayin dalına alır (ayrıntı: BAKIM.md, kurulum/bakim-birlestir.sh).
+# Zamanlanmış çalıştığı için tanımı her zaman varsayılan daldan (yayin) okunur; bakım dalı bu denetimi
+# değiştiremez. Parametrelerin değiştiği aylarda (Aralık, Ocak, Temmuz) saatte bir çalışır.
+on:
+  schedule:
+    - cron: '17 * * 1,7,12 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+concurrency:
+  group: bakim
+  cancel-in-progress: false
+
+jobs:
+  denetle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: yayin
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Bakım dallarını denetle
+        id: denetim
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash kurulum/bakim-birlestir.sh
+
+      # GITHUB_TOKEN ile yapılan itme başka iş akışını tetiklemez; yayın açıkça başlatılır.
+      - name: Yayını başlat
+        if: steps.denetim.outputs.alinan != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run yayin.yml --ref yayin
