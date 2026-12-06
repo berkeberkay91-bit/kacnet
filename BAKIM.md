@@ -25,7 +25,11 @@ Başka hiçbir iş yapılmaz.
 git checkout yayin && git pull --ff-only
 node --test                     # başlamadan önce hepsi geçmeli
 date +%Y-%m-%d
+git push --dry-run origin HEAD:refs/heads/claude/erisim-sinamasi   # itme yetkisi sınaması; hiçbir şey göndermez
 ```
+
+İtme sınaması başarısızsa bunu raporun ilk satırına yaz (depoya yazma yetkisi yok demektir) ve işe yine de
+devam et: değişiklik gerekiyorsa hazırlayıp raporda tam olarak göster.
 
 `veri/parametreler.json` içinden `guncelYil`, `sonrakiYil`, `surum` ve `yillar[guncelYil]` bloğunu oku.
 Aşağıdaki işlerden koşulu sağlayan **ilkini** yap; hiçbiri sağlanmıyorsa raporla ve bitir.
@@ -114,5 +118,6 @@ gönder. `yayin` dalına gönderme, zorla itme (`--force`) kullanma. İtme redde
 
 ## Adım 4 — Raporla
 
-Son mesajında kısaca yaz: hangi işin koşulu sağlandı, hangi resmî sayfalar okundu, hangi alanlar hangi değere
-çekildi, hangi dala gönderildi; ya da neden hiçbir şey yapılmadı.
+Son mesajında kısaca yaz: itme sınamasının sonucu, hangi işin koşulu sağlandı, hangi resmî sayfalar okundu
+(erişilemeyen resmî site varsa hangisi), hangi alanlar hangi değere çekildi, hangi dala gönderildi; ya da neden
+hiçbir şey yapılmadı.
