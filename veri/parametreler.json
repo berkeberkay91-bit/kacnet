@@ -4,7 +4,7 @@
   "sonrakiYil": { "yil": 2027, "asgariBrut": null, "asgariNet": null, "aciklanmaTarihi": null, "kaynak": null },
   "yillar": {
     "2026": {
-      "asgariUcret": [{ "ay": 1, "brut": 33030.0 }],
+      "asgariUcret": [{ "ay": 1, "brut": 33030 }],
       "resmiAsgariNet": 28075.5,
       "resmiAsgariMaliyet": { "tesviksiz": 40874.63, "genel": 40214.03, "imalat": 39223.13 },
       "asgariUcretDestegi": 1270,
