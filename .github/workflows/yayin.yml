@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: github-pages
-      url: ${{ steps.dagit.outputs.page_url }}
+      url: ${{ steps.dagit.outputs.page_url || steps.dagit2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -50,8 +50,19 @@ jobs:
           path: dist
           include-hidden-files: true
 
+      # Pages dağıtımı zaman zaman geçici olarak başarısız olur ("try again later"); bir kez daha denenir.
       - name: Dağıt
         id: dagit
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+
+      - name: Bekle (ilk dağıtım başarısızsa)
+        if: steps.dagit.outcome == 'failure'
+        run: sleep 60
+
+      - name: Dağıt (ikinci deneme)
+        id: dagit2
+        if: steps.dagit.outcome == 'failure'
         uses: actions/deploy-pages@v5
 
       - name: Arama motorlarına bildir (IndexNow)

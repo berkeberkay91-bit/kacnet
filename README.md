@@ -38,6 +38,12 @@ bash kurulum/durum.sh       # yayındaki sitenin durumu
 derleme (güncel döviz kuruyla), GitHub Pages'e dağıtım ve değişen sayfaların IndexNow ile bildirimi. Testler
 geçmezse yayın yapılmaz.
 
+Parametrelerin değiştiği dönemlerde (aralık ortası – ocak ortası, temmuz başı) zamanlanmış bir bakım görevi
+[BAKIM.md](BAKIM.md) yönergesini uygular: resmî kaynakları denetler ve bir değişiklik varsa `veri/` klasörünü
+güncelleyip `claude/` önekli bir dala gönderir. “Bakım denetimi” iş akışı (`.github/workflows/bakim.yml`) bu
+dalı sınar; yalnızca izinli veri dosyaları değişmişse ve bütün testler geçiyorsa `yayin` dalına alır ve yayını
+başlatır. Geçmeyen dal silinir, nedeni depoda bir kayıt (issue) olarak açılır; site değişmez.
+
 ## Ayarlar
 
 ```bash
