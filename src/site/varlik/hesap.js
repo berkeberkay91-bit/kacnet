@@ -2,7 +2,7 @@
 // Hesap, derlemede kullanılan motorun aynısıdır (./bordro.js, ./tazminat.js).
 import P from './parametreler.js';
 import { sayiOku, tam } from './bicim.js';
-import { maasSonucu, kidemSonucu, ihbarSonucu, issizlikSonucu, mesaiSonucu } from './gorunum.js';
+import { maasSonucu, kidemSonucu, ihbarSonucu, issizlikSonucu, mesaiSonucu, zamSonucu, zamOraniSonucu } from './gorunum.js';
 
 const yil = P.guncelYil;
 const p = P.yillar[String(yil)];
@@ -96,7 +96,31 @@ const ARACLAR = {
     if (!(brut > 0) || !(saat > 0)) return uyari('Lütfen brüt maaşı ve fazla mesai saatini girin.');
     return mesaiSonucu({ brut, saat, carpan: Number(fd.get('carpan')) });
   },
+  zam: (fd) => {
+    const maas = sayiOku(fd.get('maas'));
+    const oran = sayiOku(fd.get('oran'));
+    const enflasyon = enflasyonOku(fd);
+    if (!(maas > 0) || maas > 50_000_000 || !(oran > -100) || oran > 1000) return uyari('Lütfen maaşı ve zam oranını girin.');
+    if (enflasyon === false) return uyari('Enflasyon oranı geçerli bir sayı olmalıdır.');
+    return zamSonucu(p, yil, { maas, oran, tur: fd.get('tur') === 'net' ? 'net' : 'brut', enflasyon });
+  },
+  zamorani: (fd) => {
+    const eski = sayiOku(fd.get('eski'));
+    const yeni = sayiOku(fd.get('yeni'));
+    const enflasyon = enflasyonOku(fd);
+    if (!(eski > 0) || !(yeni > 0)) return uyari('Lütfen eski ve yeni maaşı girin.');
+    if (enflasyon === false) return uyari('Enflasyon oranı geçerli bir sayı olmalıdır.');
+    return zamOraniSonucu({ eski, yeni, enflasyon });
+  },
 };
+
+// İsteğe bağlı enflasyon alanı: boşsa null, geçersizse false, değilse yüzde puanı.
+function enflasyonOku(fd) {
+  const ham = String(fd.get('enflasyon') ?? '').trim();
+  if (!ham) return null;
+  const v = sayiOku(ham);
+  return v > -100 && v < 10000 ? v : false;
+}
 
 for (const form of document.querySelectorAll('form[data-arac]')) {
   const sonuc = document.getElementById(form.dataset.hedef || 'sonuc');

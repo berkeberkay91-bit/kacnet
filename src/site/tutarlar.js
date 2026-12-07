@@ -33,7 +33,11 @@ export function netTutarlar(asgariNet) {
 /** Zam senaryosu sayfaları için yüzde listesi. */
 export const ZAM_ORANLARI = aralik(10, 60, 1);
 
-export const brutYolu = (x) => `/${String(x).replace('.', '-')}-tl-brut-kac-net/`;
+/** Genel "yüzde N zam hesaplama" sayfaları için yüzde listesi. */
+export const GENEL_ZAM_ORANLARI = [...aralik(5, 60, 1), 65, 70, 75, 80, 90, 100];
+export const genelZamYolu = (n) => `/yuzde-${n}-zam-hesaplama/`;
+
+export const brutYolu =(x) => `/${String(x).replace('.', '-')}-tl-brut-kac-net/`;
 export const netYolu = (x) => `/${String(x).replace('.', '-')}-tl-net-kac-brut/`;
 export const zamYolu = (n) => `/asgari-ucrete-yuzde-${n}-zam/`;
 

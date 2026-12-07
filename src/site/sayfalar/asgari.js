@@ -105,7 +105,7 @@ function asgariSayfasi(B) {
   return {
     yol: '/asgari-ucret/',
     kurlu: true,
-    baslik: `Asgari Ücret ${yil}: Net, Brüt ve İşverene Maliyeti`,
+    baslik: `Asgari Ücret ${yil} Ne Kadar? Net, Brüt Hesaplama ve Zam`,
     aciklama: `${yil} asgari ücreti net ${tl(au.net)}, brüt ${tl(au.brut)}. Kesintiler, işverene maliyet, günlük ve saatlik asgari ücret, döviz karşılığı ve yıllara göre asgari ücret tablosu.`,
     alternatif: { en: '/en/turkey-minimum-wage/' },
     kirinti: [['/araclar/', 'Araçlar']],
@@ -180,7 +180,7 @@ function senaryoMerkezi(B) {
 <p class="not">Tutarlar TL'dir. İşverene maliyet, teşviksiz aylık tutardır. Bugünkü net asgari ücret ${tl(bugun.net)}'dir.</p>
 <h2>Senaryolar nasıl hesaplanıyor?</h2>
 <p>Yeni brüt asgari ücret, bugünkü brüt tutarın zam oranı kadar artırılmasıyla bulunur. Brüt tutardan ${yuzde(p.sgk.isciOran)} SGK işçi payı ve ${yuzde(p.sgk.isciIssizlikOran)} işsizlik sigortası işçi payı düşülür; asgari ücret gelir vergisinden ve damga vergisinden istisna olduğu için başka kesinti yapılmaz. Bu nedenle net asgari ücret, brüt tutarın ${yuzde(1 - p.sgk.isciOran - p.sgk.isciIssizlikOran)}'idir.</p>
-<p>Bugünkü tutarlar ve kesinti dökümü için <a href="${u('/asgari-ucret/')}">asgari ücret ${yil}</a> sayfasına bakın.</p>`,
+<p>Bugünkü tutarlar ve kesinti dökümü için <a href="${u('/asgari-ucret/')}">asgari ücret ${yil}</a> sayfasına bakın. Kendi maaşınıza zam hesaplamak için <a href="${u('/zam-hesaplama/')}">zam hesaplama</a> aracını kullanın.</p>`,
   };
 }
 

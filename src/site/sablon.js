@@ -6,6 +6,7 @@ const MENU = {
     ['/', 'Brütten Nete'],
     ['/netten-brute-maas-hesaplama/', 'Netten Brüte'],
     ['/asgari-ucret/', 'Asgari Ücret'],
+    ['/zam-hesaplama/', 'Zam Hesaplama'],
     ['/kidem-tazminati-hesaplama/', 'Kıdem Tazminatı'],
     ['/araclar/', 'Tüm Araçlar'],
   ],

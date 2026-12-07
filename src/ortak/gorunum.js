@@ -1,6 +1,7 @@
 // HTML parça üreticileri — statik sayfalar (Node) ve canlı hesaplayıcı (tarayıcı) aynı işlevleri kullanır.
 import { AYLAR, yillikBordro, nettenBrute, ozet, asgariUcret } from './bordro.js';
 import { sureHesapla, kidemTazminati, ihbarTazminati, issizlikOdenegi, fazlaMesai } from './tazminat.js';
+import { zamUygula, zamOrani, reelZam, brutZamNetEtkisi } from './zam.js';
 import { sayi, tl, yuzde, binde, enSayi, AYLAR_EN } from './bicim.js';
 
 const SOZLUK = {
@@ -183,5 +184,71 @@ export function mesaiSonucu({ brut, saat, carpan }) {
     { etiket: 'Brüt fazla mesai ücreti', deger: tl(k.brutUcret), vurgu: true, not: `${sayi(saat)} saat için` },
     { etiket: 'Normal saatlik ücret', deger: tl(k.saatlik), not: 'aylık brüt ÷ 225' },
     { etiket: 'Zamlı saatlik ücret', deger: tl(k.zamliSaatlik), not: `${sayi(carpan)} katı` },
+  ])}`;
+}
+
+/** Yüzde puanını yazıya çevirir: 12.5 → "%12,5". */
+const puan = (x) => yuzde(Math.round(x * 100) / 10000);
+
+/**
+ * Zam sonucu: tutara yüzde zam uygulanır. tur 'brut' ise zammın net maaşa etkisi de gösterilir;
+ * enflasyon verilirse reel zam eklenir.
+ */
+export function zamSonucu(p, yil, { maas, oran, tur = 'brut', enflasyon = null }) {
+  const z = zamUygula(maas, oran);
+  const reel = enflasyon === null ? null : reelZam(oran, enflasyon);
+  const reelSatiri = reel === null ? [] : [[`Enflasyona göre reel zam (enflasyon ${puan(enflasyon)})`, puan(reel)]];
+  const reelNotu =
+    reel === null
+      ? ''
+      : `<p class="not">${
+          reel < 0
+            ? `Zam enflasyonun altında kaldığı için alım gücü ${puan(-reel)} azalır.`
+            : `Zam enflasyonun üstünde olduğu için alım gücü ${puan(reel)} artar.`
+        }</p>`;
+  if (tur !== 'brut') {
+    return `${ozetKartlari([
+      { etiket: 'Zamlı maaş', deger: tl(z.yeni), vurgu: true, not: `${puan(oran)} zam ile` },
+      { etiket: 'Aylık artış', deger: tl(z.artis) },
+      { etiket: 'Yıllık artış', deger: tl(z.artis * 12) },
+    ])}
+${dokumTablosu([['Mevcut maaş', tl(maas)], [`Zam tutarı (${puan(oran)})`, `+ ${tl(z.artis)}`], ['Zamlı maaş', tl(z.yeni), 'toplam'], ...reelSatiri])}${reelNotu}`;
+  }
+  const e = brutZamNetEtkisi(p, maas, oran);
+  return `${ozetKartlari([
+    { etiket: 'Zamlı brüt maaş', deger: tl(e.yeniBrut), vurgu: true, not: `${puan(oran)} zam ile` },
+    { etiket: 'Zamlı net maaş (Ocak)', deger: tl(e.netSonra), not: `önce ${tl(e.netOnce)}` },
+    { etiket: 'Net maaştaki artış', deger: puan(e.netOran), not: `ayda ${tl(e.netArtis)}` },
+  ])}
+${dokumTablosu([
+    ['Mevcut brüt maaş', tl(maas)],
+    [`Zam tutarı (${puan(oran)})`, `+ ${tl(e.brutArtis)}`],
+    ['Zamlı brüt maaş', tl(e.yeniBrut), 'toplam'],
+    ['Ocak neti — zamdan önce', tl(e.netOnce)],
+    ['Ocak neti — zamdan sonra', tl(e.netSonra)],
+    ['Yıllık ortalama net — zamdan önce', tl(e.ortNetOnce)],
+    ['Yıllık ortalama net — zamdan sonra', tl(e.ortNetSonra)],
+    ['Yıllık ortalama netteki artış', puan(e.ortNetOran)],
+    ...reelSatiri,
+  ])}
+<p class="not">Net tutarlar ${yil} yılı vergi ve prim parametreleriyle hesaplanmıştır. Brüt maaş arttıkça üst gelir vergisi dilimine daha erken girildiği için yıllık ortalama netteki artış, brüt zam oranından farklı olabilir.</p>${reelNotu}`;
+}
+
+/** İki maaş arasındaki zam oranı sonucu. */
+export function zamOraniSonucu({ eski, yeni, enflasyon = null }) {
+  const oran = zamOrani(eski, yeni);
+  const fark = yeni - eski;
+  const azalis = oran < 0;
+  const reel = enflasyon === null ? null : reelZam(oran, enflasyon);
+  return `${ozetKartlari([
+    { etiket: azalis ? 'Azalış oranı' : 'Zam oranı', deger: puan(Math.abs(oran)), vurgu: true },
+    { etiket: azalis ? 'Aylık azalış' : 'Aylık artış', deger: tl(Math.abs(fark)) },
+    ...(reel === null ? [] : [{ etiket: 'Reel zam', deger: puan(reel), not: `enflasyon ${puan(enflasyon)}` }]),
+  ])}
+${dokumTablosu([
+    ['Eski maaş', tl(eski)],
+    ['Yeni maaş', tl(yeni)],
+    ['Fark', `${fark < 0 ? '−' : '+'} ${tl(Math.abs(fark))}`],
+    [azalis ? 'Azalış oranı' : 'Zam oranı', puan(Math.abs(oran)), 'toplam'],
   ])}`;
 }

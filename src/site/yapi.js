@@ -12,6 +12,7 @@ import { asgariUcret } from '../ortak/bordro.js';
 import * as maas from './sayfalar/maas.js';
 import * as asgari from './sayfalar/asgari.js';
 import * as tazminat from './sayfalar/tazminat.js';
+import * as zam from './sayfalar/zam.js';
 import * as kurumsal from './sayfalar/kurumsal.js';
 import * as en from './sayfalar/en.js';
 
@@ -33,7 +34,7 @@ const kur = await kurGetir();
 // Varlıklar içerik özetiyle adlandırılmış klasöre konur: içerik değişince adres değişir,
 // tarayıcı önbelleği kendiliğinden yenilenir; modüller birbirini göreli yolla bulur.
 const varliklar = new Map();
-for (const ad of ['bordro.js', 'tazminat.js', 'bicim.js', 'gorunum.js']) varliklar.set(ad, oku(`src/ortak/${ad}`));
+for (const ad of ['bordro.js', 'tazminat.js', 'zam.js', 'bicim.js', 'gorunum.js']) varliklar.set(ad, oku(`src/ortak/${ad}`));
 for (const ad of ['stil.css', 'hesap.js']) varliklar.set(ad, oku(`src/site/varlik/${ad}`));
 varliklar.set('parametreler.js', `export default ${JSON.stringify({ guncelYil: S.yil, yillar: { [S.yil]: S.p } })};\n`);
 const varlik = `v-${ozetle([...varliklar].map(([ad, icerik]) => `${ad}\0${icerik}`).join('\0')).slice(0, 10)}`;
@@ -46,7 +47,7 @@ const au = asgariUcret(S.p, 1);
 const B = { S, p: S.p, yil: S.yil, u, kur, gecmis: S.gecmis, brutlar: brutTutarlar(au.brut), netler: netTutarlar(au.net) };
 maas.ozetleriHazirla(B);
 
-const sayfalar = [maas, asgari, tazminat, kurumsal, en].flatMap((m) => m.uret(B));
+const sayfalar = [maas, asgari, zam, tazminat, kurumsal, en].flatMap((m) => m.uret(B));
 const gorulen = new Set();
 const sayfaOzeti = {};
 for (const s of sayfalar) {

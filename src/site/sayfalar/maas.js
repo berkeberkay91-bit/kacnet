@@ -49,6 +49,7 @@ export function aracKartlari(B) {
     ['/isveren-maliyeti-hesaplama/', 'İşveren maliyeti', 'Bir çalışanın işverene toplam maliyeti'],
     ['/asgari-ucret/', `Asgari ücret ${B.yil}`, 'Net, brüt, kesintiler ve işverene maliyet'],
     ['/asgari-ucret-zam-senaryolari/', `${B.yil + 1} asgari ücret zam senaryoları`, 'Yüzde kaç zamda asgari ücret ne olur?'],
+    ['/zam-hesaplama/', 'Zam hesaplama', 'Yüzde zamla yeni maaş, zam oranı ve reel zam'],
     ['/kidem-tazminati-hesaplama/', 'Kıdem tazminatı', 'Tavan uygulamalı net kıdem tazminatı'],
     ['/ihbar-tazminati-hesaplama/', 'İhbar tazminatı', 'İhbar süresi ve net ihbar tazminatı'],
     ['/issizlik-maasi-hesaplama/', 'İşsizlik maaşı', 'Aylık ödenek tutarı ve ödeme süresi'],
