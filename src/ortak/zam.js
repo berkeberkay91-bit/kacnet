@@ -18,6 +18,20 @@ export function reelZam(zamYuzde, enflasyonYuzde) {
   return ((1 + zamYuzde / 100) / (1 + enflasyonYuzde / 100) - 1) * 100;
 }
 
+/** Enflasyon farkı: enflasyon toplu sözleşme zammını aştıysa aradaki bileşik fark, aşmadıysa 0 (yüzde puanı). */
+export function enflasyonFarki(tsYuzde, enflasyonYuzde) {
+  return Math.max(0, reelZam(enflasyonYuzde, tsYuzde));
+}
+
+/**
+ * Memur ve memur emeklisi zammı: geçen dönemin enflasyon farkı ile yeni dönemin toplu sözleşme
+ * zammı bileşik uygulanır. Bütün değerler yüzde puanıdır.
+ */
+export function memurZammi({ oncekiTs, enflasyon, yeniTs }) {
+  const fark = enflasyonFarki(oncekiTs, enflasyon);
+  return { fark, toplam: ((1 + fark / 100) * (1 + yeniTs / 100) - 1) * 100 };
+}
+
 /**
  * Brüt maaşa yapılan zammın net maaşa etkisi. Vergi dilimleri nedeniyle net artış oranı
  * brüt zam oranından farklı çıkar. Net tutarlar Ocak ayı ve yıllık ortalama olarak verilir.

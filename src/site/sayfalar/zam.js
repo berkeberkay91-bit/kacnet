@@ -80,6 +80,12 @@ ${alan('Enflasyon (%) — isteğe bağlı', tutar('enflasyon', '', false))}
 <h2>Bütün zam oranları</h2>
 <p class="baglanti-listesi">${GENEL_ZAM_ORANLARI.map((n) => `<a href="${u(genelZamYolu(n))}">%${n}</a>`).join(' · ')}</p>
 <p>Asgari ücret için ayrı bir tablo var: <a href="${u('/asgari-ucret-zam-senaryolari/')}">${hedef} asgari ücret zam senaryoları</a>.</p>
+<h2>Diğer zam hesaplamaları</h2>
+<ul class="izgara genis">
+<li><a href="${u('/memur-maas-zammi-hesaplama/')}">Memur maaş zammı<small>Enflasyon farkı ve toplu sözleşme zammı</small></a></li>
+<li><a href="${u('/emekli-maasi-zam-hesaplama/')}">Emekli maaşı zammı<small>SSK, Bağ-Kur ve memur emeklisi</small></a></li>
+<li><a href="${u('/kira-artis-orani-hesaplama/')}">Kira artış oranı<small>Yeni kira ve yasal üst sınır</small></a></li>
+</ul>
 <p class="not">Sonuçlar bilgilendirme amaçlıdır. ${hedef} yılının vergi dilimleri ve prim tavanları açıklandığında net hesaplar yeni parametrelerle güncellenir.</p>`,
   };
 }

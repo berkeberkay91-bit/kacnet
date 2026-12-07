@@ -2,7 +2,7 @@
 // Hesap, derlemede kullanılan motorun aynısıdır (./bordro.js, ./tazminat.js).
 import P from './parametreler.js';
 import { sayiOku, tam } from './bicim.js';
-import { maasSonucu, kidemSonucu, ihbarSonucu, issizlikSonucu, mesaiSonucu, zamSonucu, zamOraniSonucu } from './gorunum.js';
+import { maasSonucu, kidemSonucu, ihbarSonucu, issizlikSonucu, mesaiSonucu, zamSonucu, zamOraniSonucu, memurZamSonucu } from './gorunum.js';
 
 const yil = P.guncelYil;
 const p = P.yillar[String(yil)];
@@ -102,7 +102,17 @@ const ARACLAR = {
     const enflasyon = enflasyonOku(fd);
     if (!(maas > 0) || maas > 50_000_000 || !(oran > -100) || oran > 1000) return uyari('Lütfen maaşı ve zam oranını girin.');
     if (enflasyon === false) return uyari('Enflasyon oranı geçerli bir sayı olmalıdır.');
-    return zamSonucu(p, yil, { maas, oran, tur: fd.get('tur') === 'net' ? 'net' : 'brut', enflasyon });
+    const ad = ['kira', 'emekli'].includes(fd.get('ad')) ? fd.get('ad') : 'maas';
+    return zamSonucu(p, yil, { maas, oran, tur: fd.get('tur') === 'net' ? 'net' : 'brut', enflasyon, ad });
+  },
+  memurzam: (fd) => {
+    const maas = sayiOku(fd.get('maas'));
+    const oncekiTs = sayiOku(fd.get('oncekiTs'));
+    const enflasyon = sayiOku(fd.get('enflasyon'));
+    const yeniTs = sayiOku(fd.get('yeniTs'));
+    const gecerli = (x) => x >= 0 && x <= 1000;
+    if (!(maas > 0) || maas > 50_000_000 || !gecerli(oncekiTs) || !gecerli(enflasyon) || !gecerli(yeniTs)) return uyari('Lütfen maaşı ve üç oranı girin.');
+    return memurZamSonucu({ maas, oncekiTs, enflasyon, yeniTs });
   },
   zamorani: (fd) => {
     const eski = sayiOku(fd.get('eski'));

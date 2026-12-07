@@ -1,7 +1,7 @@
 // HTML parça üreticileri — statik sayfalar (Node) ve canlı hesaplayıcı (tarayıcı) aynı işlevleri kullanır.
 import { AYLAR, yillikBordro, nettenBrute, ozet, asgariUcret } from './bordro.js';
 import { sureHesapla, kidemTazminati, ihbarTazminati, issizlikOdenegi, fazlaMesai } from './tazminat.js';
-import { zamUygula, zamOrani, reelZam, brutZamNetEtkisi } from './zam.js';
+import { zamUygula, zamOrani, reelZam, brutZamNetEtkisi, memurZammi } from './zam.js';
 import { sayi, tl, yuzde, binde, enSayi, AYLAR_EN } from './bicim.js';
 
 const SOZLUK = {
@@ -194,7 +194,8 @@ const puan = (x) => yuzde(Math.round(x * 100) / 10000);
  * Zam sonucu: tutara yüzde zam uygulanır. tur 'brut' ise zammın net maaşa etkisi de gösterilir;
  * enflasyon verilirse reel zam eklenir.
  */
-export function zamSonucu(p, yil, { maas, oran, tur = 'brut', enflasyon = null }) {
+export function zamSonucu(p, yil, { maas, oran, tur = 'brut', enflasyon = null, ad = 'maas' }) {
+  const e0 = ZAM_ADLARI[ad] ?? ZAM_ADLARI.maas;
   const z = zamUygula(maas, oran);
   const reel = enflasyon === null ? null : reelZam(oran, enflasyon);
   const reelSatiri = reel === null ? [] : [[`Enflasyona göre reel zam (enflasyon ${puan(enflasyon)})`, puan(reel)]];
@@ -208,11 +209,11 @@ export function zamSonucu(p, yil, { maas, oran, tur = 'brut', enflasyon = null }
         }</p>`;
   if (tur !== 'brut') {
     return `${ozetKartlari([
-      { etiket: 'Zamlı maaş', deger: tl(z.yeni), vurgu: true, not: `${puan(oran)} zam ile` },
+      { etiket: e0.yeni, deger: tl(z.yeni), vurgu: true, not: `${puan(oran)} ${e0.ile}` },
       { etiket: 'Aylık artış', deger: tl(z.artis) },
       { etiket: 'Yıllık artış', deger: tl(z.artis * 12) },
     ])}
-${dokumTablosu([['Mevcut maaş', tl(maas)], [`Zam tutarı (${puan(oran)})`, `+ ${tl(z.artis)}`], ['Zamlı maaş', tl(z.yeni), 'toplam'], ...reelSatiri])}${reelNotu}`;
+${dokumTablosu([[e0.eski, tl(maas)], [`${e0.tutar} (${puan(oran)})`, `+ ${tl(z.artis)}`], [e0.yeni, tl(z.yeni), 'toplam'], ...reelSatiri])}${reelNotu}`;
   }
   const e = brutZamNetEtkisi(p, maas, oran);
   return `${ozetKartlari([
@@ -232,6 +233,33 @@ ${dokumTablosu([
     ...reelSatiri,
   ])}
 <p class="not">Net tutarlar ${yil} yılı vergi ve prim parametreleriyle hesaplanmıştır. Brüt maaş arttıkça üst gelir vergisi dilimine daha erken girildiği için yıllık ortalama netteki artış, brüt zam oranından farklı olabilir.</p>${reelNotu}`;
+}
+
+/** Düz yüzde zam sonucunda kullanılan adlandırmalar (maaş, kira, emekli aylığı). */
+const ZAM_ADLARI = {
+  maas: { eski: 'Mevcut maaş', yeni: 'Zamlı maaş', tutar: 'Zam tutarı', ile: 'zam ile' },
+  kira: { eski: 'Mevcut kira', yeni: 'Yeni kira', tutar: 'Artış tutarı', ile: 'artış ile' },
+  emekli: { eski: 'Mevcut emekli aylığı', yeni: 'Zamlı emekli aylığı', tutar: 'Zam tutarı', ile: 'zam ile' },
+};
+
+/** Memur ve memur emeklisi zammı sonucu: enflasyon farkı + toplu sözleşme zammı. */
+export function memurZamSonucu({ maas, oncekiTs, enflasyon, yeniTs }) {
+  const m = memurZammi({ oncekiTs, enflasyon, yeniTs });
+  const z = zamUygula(maas, m.toplam);
+  return `${ozetKartlari([
+    { etiket: 'Zamlı maaş', deger: tl(z.yeni), vurgu: true, not: `toplam ${puan(m.toplam)} zam ile` },
+    { etiket: 'Toplam zam oranı', deger: puan(m.toplam) },
+    { etiket: 'Aylık artış', deger: tl(z.artis) },
+  ])}
+${dokumTablosu([
+    ['Mevcut maaş', tl(maas)],
+    [`Geçen dönemin enflasyonu`, puan(enflasyon)],
+    [`Geçen dönemin toplu sözleşme zammı`, puan(oncekiTs)],
+    ['Enflasyon farkı', m.fark > 0 ? puan(m.fark) : 'yok (enflasyon zammı aşmadı)'],
+    ['Yeni dönemin toplu sözleşme zammı', puan(yeniTs)],
+    ['Toplam zam oranı (bileşik)', puan(m.toplam)],
+    ['Zamlı maaş', tl(z.yeni), 'toplam'],
+  ])}`;
 }
 
 /** İki maaş arasındaki zam oranı sonucu. */

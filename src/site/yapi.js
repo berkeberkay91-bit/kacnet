@@ -13,6 +13,7 @@ import * as maas from './sayfalar/maas.js';
 import * as asgari from './sayfalar/asgari.js';
 import * as tazminat from './sayfalar/tazminat.js';
 import * as zam from './sayfalar/zam.js';
+import * as zamlar from './sayfalar/zamlar.js';
 import * as kurumsal from './sayfalar/kurumsal.js';
 import * as en from './sayfalar/en.js';
 
@@ -47,7 +48,7 @@ const au = asgariUcret(S.p, 1);
 const B = { S, p: S.p, yil: S.yil, u, kur, gecmis: S.gecmis, brutlar: brutTutarlar(au.brut), netler: netTutarlar(au.net) };
 maas.ozetleriHazirla(B);
 
-const sayfalar = [maas, asgari, zam, tazminat, kurumsal, en].flatMap((m) => m.uret(B));
+const sayfalar = [maas, asgari, zam, zamlar, tazminat, kurumsal, en].flatMap((m) => m.uret(B));
 const gorulen = new Set();
 const sayfaOzeti = {};
 for (const s of sayfalar) {

@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { zamUygula, zamOrani, reelZam, brutZamNetEtkisi } from '../src/ortak/zam.js';
+import { zamUygula, zamOrani, reelZam, brutZamNetEtkisi, enflasyonFarki, memurZammi } from '../src/ortak/zam.js';
 import { yillikBordro } from '../src/ortak/bordro.js';
-import { zamSonucu, zamOraniSonucu } from '../src/ortak/gorunum.js';
+import { zamSonucu, zamOraniSonucu, memurZamSonucu } from '../src/ortak/gorunum.js';
 import { GENEL_ZAM_ORANLARI, genelZamYolu } from '../src/site/tutarlar.js';
 
 const P = JSON.parse(readFileSync(new URL('../veri/parametreler.json', import.meta.url), 'utf8'));
@@ -64,6 +64,30 @@ test('zam görünümü: sonuçta bozuk değer yok, tutarlar doğru yazılır', (
   assert.match(oran, /%30/);
   assert.doesNotMatch(oran, bozuk);
   assert.match(zamOraniSonucu({ eski: 50000, yeni: 45000 }), /Azalış oranı/);
+});
+
+test('memur zammı: enflasyon farkı ve toplu sözleşme zammı bileşik uygulanır', () => {
+  // Enflasyon zammı aşmadıysa fark yok; toplam zam yalnız yeni dönemin oranıdır.
+  yakin(enflasyonFarki(7, 5), 0);
+  yakin(memurZammi({ oncekiTs: 7, enflasyon: 7, yeniTs: 5 }).toplam, 5);
+  // Enflasyon %10, zam %7 → fark 1,10 / 1,07 − 1; toplam (1 + fark) × 1,05 − 1.
+  const m = memurZammi({ oncekiTs: 7, enflasyon: 10, yeniTs: 5 });
+  yakin(m.fark, (1.1 / 1.07 - 1) * 100);
+  yakin(m.toplam, ((1.1 / 1.07) * 1.05 - 1) * 100);
+  const html = memurZamSonucu({ maas: 60000, oncekiTs: 7, enflasyon: 10, yeniTs: 5 });
+  assert.match(html, /Enflasyon farkı/);
+  assert.match(html, /%7,94/);
+  assert.doesNotMatch(html, /undefined|NaN|Infinity/);
+});
+
+test('kira ve emekli: düz zam aracı doğru adlandırmayla yazılır', () => {
+  const kira = zamSonucu(p, yil, { maas: 20000, oran: 30, tur: 'net', ad: 'kira' });
+  assert.match(kira, /Yeni kira/);
+  assert.match(kira, /26\.000,00 TL/);
+  assert.doesNotMatch(kira, /maaş/);
+  assert.match(zamSonucu(p, yil, { maas: 25000, oran: 10, tur: 'net', ad: 'emekli' }), /Zamlı emekli aylığı/);
+  // Bilinmeyen ad güvenli varsayılana düşer.
+  assert.match(zamSonucu(p, yil, { maas: 25000, oran: 10, tur: 'net', ad: 'yok' }), /Zamlı maaş/);
 });
 
 test('zam sayfaları: yüzde listesi benzersiz, sıralı ve adresleri geçerli', () => {

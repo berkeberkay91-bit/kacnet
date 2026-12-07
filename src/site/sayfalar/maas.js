@@ -3,6 +3,7 @@ import { yillikBordro, nettenBrute, ozet, asgariUcret, AYLAR } from '../../ortak
 import { tl, tam, sayi, yuzde, binde, AY_DE } from '../../ortak/bicim.js';
 import { bordroTablosu, ozetKartlari, maliyetTablosu, dokumTablosu, maasSonucu } from '../../ortak/gorunum.js';
 import { brutYolu, netYolu, komsular } from '../tutarlar.js';
+import { aciklananAsgari } from './asgari.js';
 
 const POPULER_BRUT = [40000, 45000, 50000, 55000, 60000, 65000, 70000, 75000, 80000, 90000, 100000, 150000];
 const POPULER_NET = [30000, 35000, 40000, 45000, 50000, 55000, 60000, 70000, 80000, 90000, 100000, 150000];
@@ -50,6 +51,9 @@ export function aracKartlari(B) {
     ['/asgari-ucret/', `Asgari ücret ${B.yil}`, 'Net, brüt, kesintiler ve işverene maliyet'],
     ['/asgari-ucret-zam-senaryolari/', `${B.yil + 1} asgari ücret zam senaryoları`, 'Yüzde kaç zamda asgari ücret ne olur?'],
     ['/zam-hesaplama/', 'Zam hesaplama', 'Yüzde zamla yeni maaş, zam oranı ve reel zam'],
+    ['/memur-maas-zammi-hesaplama/', 'Memur maaş zammı', 'Enflasyon farkı ve toplu sözleşme zammı'],
+    ['/emekli-maasi-zam-hesaplama/', 'Emekli maaşı zammı', 'SSK, Bağ-Kur ve memur emeklisi zammı'],
+    ['/kira-artis-orani-hesaplama/', 'Kira artış oranı', 'Yeni kira ve yasal üst sınır'],
     ['/kidem-tazminati-hesaplama/', 'Kıdem tazminatı', 'Tavan uygulamalı net kıdem tazminatı'],
     ['/ihbar-tazminati-hesaplama/', 'İhbar tazminatı', 'İhbar süresi ve net ihbar tazminatı'],
     ['/issizlik-maasi-hesaplama/', 'İşsizlik maaşı', 'Aylık ödenek tutarı ve ödeme süresi'],
@@ -91,17 +95,32 @@ function temelRakamlar(B) {
   ]).replace('<tbody>', `<caption class="not">${yil} yılı temel bordro rakamları</caption><tbody>`);
 }
 
+/**
+ * Ana sayfanın üstündeki asgari ücret şeridi. Yeni yılın asgari ücreti veriye girdiği anda
+ * (bakım görevi `sonrakiYil` alanını doldurur) kendiliğinden "açıklandı" hâline döner.
+ */
+function asgariSeridi(B) {
+  const { p, yil, u } = B;
+  const hedef = yil + 1;
+  const acik = aciklananAsgari(B.S.P, p, yil);
+  return acik
+    ? `<p class="yanit"><strong>${hedef} asgari ücreti açıklandı: net ${tl(acik.au.net)}, brüt ${tl(acik.au.brut)} (zam ${yuzde(acik.oran)}).</strong> <a href="${u('/asgari-ucret/')}">Kesintiler ve işverene maliyet →</a> · <a href="${u('/zam-hesaplama/')}">Aynı zammı kendi maaşınıza uygulayın →</a></p>`
+    : `<p class="yanit"><strong>${hedef} asgari ücreti henüz açıklanmadı.</strong> <a href="${u('/asgari-ucret-zam-senaryolari/')}">Yüzde kaç zamda asgari ücret kaç TL olur? →</a> · <a href="${u('/zam-hesaplama/')}">Kendi maaşınıza zam hesaplayın →</a></p>`;
+}
+
 function anaSayfa(B) {
-  const { yil, u } = B;
+  const { p, yil, u } = B;
+  const acik = aciklananAsgari(B.S.P, p, yil);
   return {
     yol: '/',
     baslik: `Brütten Nete Maaş Hesaplama ${yil} — 12 Aylık Net Maaş Tablosu`,
-    aciklama: `Brüt maaşınızı yazın; ${yil} yılının 12 ayı için net maaşınızı, SGK ve vergi kesintilerini, işverene maliyetinizi anında görün. Netten brüte hesaplama da yapılır.`,
+    aciklama: `${acik ? `${yil + 1} asgari ücreti net ${tl(acik.au.net)} oldu. ` : ''}Brüt maaşınızı yazın; ${yil} yılının 12 ayı için net maaşınızı, SGK ve vergi kesintilerini, işverene maliyetinizi anında görün. Netten brüte hesaplama da yapılır.`,
     betik: true,
     alternatif: { en: '/en/' },
     icerik: `<h1>Brütten nete maaş hesaplama <span class="yil">${yil}</span></h1>
 <p class="giris">Brüt maaşınızı yazın; ${yil} yılının her ayı için elinize geçecek net maaşı, kesintileri ve işverene maliyetinizi hesaplayalım. Hesap, ${yil} yılının resmî SGK, gelir vergisi ve damga vergisi parametreleriyle yapılır.</p>
 ${maasFormu(B, { yon: 'brut', tutar: 50000 })}
+${asgariSeridi(B)}
 <h2>Sık aranan brüt maaşların net karşılığı</h2>
 ${brutIzgara(B, POPULER_BRUT)}
 <p><a href="${u('/brut-maas-tablosu/')}">Bütün brüt tutarların net karşılığını tabloda görün →</a></p>
