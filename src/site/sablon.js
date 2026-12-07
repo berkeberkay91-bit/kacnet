@@ -44,7 +44,9 @@ export function sablonKur(S, varlik) {
     const olcum = S.gaOlcumId
       ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${kacis(S.gaOlcumId)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${kacis(S.gaOlcumId)}');</script>`
       : '';
-    const dogrulama = S.googleDogrulama ? `<meta name="google-site-verification" content="${kacis(S.googleDogrulama)}">` : '';
+    // Birden çok mülk (ör. eski ve yeni adres) için kodlar virgülle ayrılarak verilebilir.
+    const dogrulama = String(S.googleDogrulama || '').split(',').map((k) => k.trim()).filter(Boolean)
+      .map((k) => `<meta name="google-site-verification" content="${kacis(k)}">`).join('');
     const menu = MENU[dil].map(([y, ad]) => `<a href="${u(y)}"${y === yol ? ' aria-current="page"' : ''}>${ad}</a>`).join('');
     const altBaglantilar = tr
       ? [['/araclar/', 'Tüm araçlar'], ['/brut-maas-tablosu/', 'Brüt–net tablosu'], ['/net-maas-tablosu/', 'Net–brüt tablosu'], ['/yontem-ve-kaynaklar/', 'Yöntem ve kaynaklar'], ['/hakkinda/', 'Hakkında'], ['/gizlilik/', 'Gizlilik'], ['/en/', 'English']]

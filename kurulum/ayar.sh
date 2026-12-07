@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 case "$ANAHTAR" in
   adsensePubId) [[ "$DEGER" =~ ^ca-pub-[0-9]{16}$ ]] || { echo "hata: AdSense kimliği ca-pub- ile başlayan 16 haneli olmalı"; exit 1; } ;;
   gaOlcumId) [[ "$DEGER" =~ ^G-[A-Z0-9]+$ ]] || { echo "hata: ölçüm kimliği G-XXXXXXXXXX biçiminde olmalı"; exit 1; } ;;
-  googleDogrulama) [[ "$DEGER" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "hata: yalnızca content=\"...\" içindeki kodu verin"; exit 1; } ;;
+  googleDogrulama) [[ "$DEGER" =~ ^[A-Za-z0-9_,-]+$ ]] || { echo "hata: yalnızca content=\"...\" içindeki kodu verin"; exit 1; } ;;
   *) echo "hata: bilinmeyen anahtar '$ANAHTAR' (adsensePubId | gaOlcumId | googleDogrulama)"; exit 1 ;;
 esac
 
