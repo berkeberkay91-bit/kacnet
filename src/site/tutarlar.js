@@ -1,6 +1,11 @@
-// Tutar başına sayfa üretilecek brüt ve net tutar listeleri.
-// Aralıklar Google otomatik tamamlamada görülen sorgu yoğunluğuna göre seçildi:
-// 30–100 bin arası sık (500'lük adım), yukarı çıktıkça seyrek.
+// Tutar ve oran listeleri.
+// İki ayrı liste vardır:
+//  - TABLO listeleri (brutTutarlar, netTutarlar, ZAM_ORANLARI, GENEL_ZAM_ORANLARI): tablo sayfalarındaki
+//    satırlar. Her satırın ayrı sayfası YOKTUR; rakam tabloda durur, ayrıntı canlı hesaplayıcıda açılır.
+//  - SAYFA listeleri (brutSayfalari, netSayfalari, GENEL_ZAM_SAYFALARI): kendi sayfası olan az sayıda tutar.
+// Eskiden her satır için ayrı sayfa üretiliyordu (yaklaşık 520 sayfa). Aynı kalıbın rakamı değişmiş
+// yüzlerce kopyası arama motorlarınca "kopya içerik" sayıldığı için yalnızca en çok aranan tutarlar
+// sayfa olarak bırakıldı; kaldırılan adresler hesaplayıcıya yönlendirilir (bkz. yonlendirmeler()).
 
 function aralik(bas, son, adim) {
   const liste = [];
@@ -30,11 +35,25 @@ export function netTutarlar(asgariNet) {
   return [...new Set(ham)].filter((x) => x >= asgariNet).sort((a, b) => a - b);
 }
 
-/** Zam senaryosu sayfaları için yüzde listesi. */
+/** Kendi sayfası olan brüt tutarlar: asgari ücret ve en çok aranan yuvarlak tutarlar. */
+export const POPULER_BRUT = [40000, 45000, 50000, 55000, 60000, 65000, 70000, 75000, 80000, 90000, 100000, 150000];
+export function brutSayfalari(asgariBrut) {
+  return [...new Set([asgariBrut, ...POPULER_BRUT])].filter((x) => x >= asgariBrut).sort((a, b) => a - b);
+}
+
+/** Kendi sayfası olan net tutarlar. */
+export const POPULER_NET = [30000, 35000, 40000, 45000, 50000, 55000, 60000, 70000, 80000, 90000, 100000, 150000];
+export function netSayfalari(asgariNet) {
+  return POPULER_NET.filter((x) => x >= asgariNet);
+}
+
+/** Asgari ücret zam senaryosu tablosundaki yüzde satırları (ayrı sayfaları yoktur). */
 export const ZAM_ORANLARI = aralik(10, 60, 1);
 
-/** Genel "yüzde N zam hesaplama" sayfaları için yüzde listesi. */
+/** Zam aracının bildiği yüzde listesi (eski "yüzde N zam hesaplama" adresleri bunlardır). */
 export const GENEL_ZAM_ORANLARI = [...aralik(5, 60, 1), 65, 70, 75, 80, 90, 100];
+/** Kendi sayfası olan zam oranları. */
+export const GENEL_ZAM_SAYFALARI = [10, 20, 25, 30, 40, 50];
 export const genelZamYolu = (n) => `/yuzde-${n}-zam-hesaplama/`;
 
 export const brutYolu =(x) => `/${String(x).replace('.', '-')}-tl-brut-kac-net/`;

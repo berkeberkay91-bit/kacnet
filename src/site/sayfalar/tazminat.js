@@ -1,7 +1,7 @@
 // Kıdem, ihbar, işsizlik maaşı ve fazla mesai araç sayfaları.
 import { asgariUcret } from '../../ortak/bordro.js';
-import { issizlikOdenegi } from '../../ortak/tazminat.js';
-import { tl, yuzde, binde } from '../../ortak/bicim.js';
+import { issizlikOdenegi, sureHesapla, kidemTazminati, ihbarTazminati, fazlaMesai } from '../../ortak/tazminat.js';
+import { tl, tam, yuzde, binde, tarihYaz } from '../../ortak/bicim.js';
 import { kidemSonucu, ihbarSonucu, issizlikSonucu, mesaiSonucu, dokumTablosu } from '../../ortak/gorunum.js';
 
 const alan = (etiket, girdi) => `<label class="alan"><span>${etiket}</span>${girdi}</label>`;
@@ -12,6 +12,9 @@ function kidemSayfasi(B) {
   const { p, yil, u } = B;
   const giris = `${yil - 4}-03-01`;
   const cikis = `${yil}-12-01`;
+  const sure = sureHesapla(giris, cikis);
+  const ornek = kidemTazminati(p, { brut: 60000, sure });
+  const tavanli = kidemTazminati(p, { brut: 120000, sure });
   return {
     yol: '/kidem-tazminati-hesaplama/',
     baslik: `Kıdem Tazminatı Hesaplama ${yil} (Tavanlı, Net)`,
@@ -45,7 +48,22 @@ ${dokumTablosu(p.kidemTavani.map((k) => [k.ay === 1 ? `1 Ocak – 30 Haziran ${y
 <li>İşçinin sözleşmeyi haklı nedenle (sağlık nedenleri, ücretin ödenmemesi gibi) feshetmesi.</li>
 <li>Askerlik, emeklilik (ya da yaş dışındaki emeklilik koşullarını tamamlama), kadın işçinin evlendikten sonra bir yıl içinde ayrılması ve işçinin ölümü.</li>
 </ul>
-<p>İhbar süresine uyulmadan çıkarılan çalışan ayrıca <a href="${u('/ihbar-tazminati-hesaplama/')}">ihbar tazminatına</a> hak kazanır.</p>
+<h2>Örnek hesap</h2>
+<p>${tarihYaz(giris)} tarihinde işe başlayıp ${tarihYaz(cikis)} tarihinde ayrılan bir çalışanın kıdem süresi ${sure.yil} yıl ${sure.ay} ay${sure.gun ? ` ${sure.gun} gün` : ''} eder. Giydirilmiş brüt ücreti 60.000 TL ise hesap şöyle yapılır:</p>
+${dokumTablosu([
+      ['Hesaba esas ücret', tl(ornek.esas)],
+      [`${sure.yil} tam yıl için`, tl(ornek.esas * sure.yil)],
+      [`${sure.ay} ay için (ücret ÷ 12 × ay)`, tl((ornek.esas / 12) * sure.ay)],
+      ['Brüt kıdem tazminatı', tl(ornek.brutTazminat)],
+      [`Damga vergisi (${binde(p.damgaOrani)})`, `− ${tl(ornek.damga)}`],
+      ['Net kıdem tazminatı', tl(ornek.net), 'toplam'],
+    ])}
+<p>Aynı süreyi 120.000 TL brüt ücretle çalışmış biri için hesap ücretin tamamı üzerinden yapılmaz: çıkış tarihindeki tavan ${tl(tavanli.tavan)} olduğu için tazminat bu tutar üzerinden hesaplanır ve net ${tl(tavanli.net)} olur.</p>
+<h2>Sık sorulan sorular</h2>
+<details><summary>İstifa eden çalışan kıdem tazminatı alır mı?</summary><p>Kural olarak hayır. Kendi isteğiyle ayrılan çalışan, ayrılışı yukarıda sayılan hâllerden birine (haklı nedenle fesih, askerlik, emeklilik koşullarının tamamlanması, kadın işçinin evlendikten sonra bir yıl içinde ayrılması) dayanmıyorsa kıdem tazminatı alamaz.</p></details>
+<details><summary>Kıdem tazminatından hangi kesintiler yapılır?</summary><p>Yalnızca damga vergisi (${binde(p.damgaOrani)}) kesilir. Gelir vergisi ve SGK primi kesilmediği için brüt ile net tazminat arasındaki fark küçüktür.</p></details>
+<details><summary>Bir yıldan az çalışan kıdem tazminatı alır mı?</summary><p>Hayır. Kıdem tazminatına hak kazanmak için aynı işverene bağlı olarak en az bir yıl çalışmış olmak gerekir. Bir yıl dolduktan sonraki süreler ay ve gün olarak hesaba katılır.</p></details>
+<p>İhbar süresine uyulmadan çıkarılan çalışan ayrıca <a href="${u('/ihbar-tazminati-hesaplama/')}">ihbar tazminatına</a> hak kazanır. İşten ayrılırken doğan hakların tamamını <a href="${u('/rehber/isten-ayrilirken-haklar/')}">işten ayrılırken hangi haklar doğar?</a> rehberinde bulabilirsiniz.</p>
 <p class="not">Sonuç bilgilendirme amaçlıdır; hak kazanma koşulları ve giydirilmiş ücretin kapsamı somut olaya göre değişebilir.</p>`,
   };
 }
@@ -55,6 +73,8 @@ function ihbarSayfasi(B) {
   const giris = `${yil - 4}-03-01`;
   const cikis = `${yil}-12-01`;
   const oranlar = p.gelirVergisi.map((d) => d.oran);
+  const sure = sureHesapla(giris, cikis);
+  const ornek = ihbarTazminati(p, { brut: 60000, sure, gvOrani: oranlar[0] });
   return {
     yol: '/ihbar-tazminati-hesaplama/',
     baslik: `İhbar Tazminatı Hesaplama ${yil} (Net)`,
@@ -83,6 +103,17 @@ ${dokumTablosu([
 <p>İhbar tazminatı, ihbar süresine karşılık gelen gün sayısı ile günlük giydirilmiş brüt ücretin (aylık ÷ 30) çarpımıdır. Kıdem tazminatından farklı olarak ihbar tazminatında tavan yoktur ve tutardan gelir vergisi ile damga vergisi (${binde(p.damgaOrani)}) kesilir; SGK primi kesilmez.</p>
 <p>Gelir vergisi, çıkış ayındaki kümülatif matrahınızın bulunduğu dilime göre hesaplanır. Diliminizi bilmiyorsanız <a href="${u('/gelir-vergisi-dilimleri/')}">gelir vergisi dilimleri</a> sayfasındaki tablodan maaşınıza göre bulabilirsiniz.</p>
 <p>İhbar tazminatını, bildirim süresine uymadan sözleşmeyi fesheden taraf öder; işçi ihbar süresine uymadan ayrılırsa işverene ihbar tazminatı ödemek zorunda kalabilir.</p>
+<h2>Örnek hesap</h2>
+<p>${sure.yil} yıl ${sure.ay} ay çalışmış, giydirilmiş brüt ücreti 60.000 TL olan bir çalışanın ihbar süresi ${ornek.hafta} haftadır (${ornek.gun} gün). İşveren bu süreyi beklemeden sözleşmeyi sona erdirirse:</p>
+${dokumTablosu([
+      ['Günlük giydirilmiş brüt ücret (aylık ÷ 30)', tl(60000 / 30)],
+      [`Brüt ihbar tazminatı (${ornek.gun} gün)`, tl(ornek.brutTazminat)],
+      [`Gelir vergisi (${yuzde(oranlar[0])} dilimde)`, `− ${tl(ornek.gv)}`],
+      [`Damga vergisi (${binde(p.damgaOrani)})`, `− ${tl(ornek.damga)}`],
+      ['Net ihbar tazminatı', tl(ornek.net), 'toplam'],
+    ])}
+<h2>İhbar süresinde iş arama izni</h2>
+<p>İşveren bildirim süresini kullandırıyorsa, yani işçi bu süre boyunca çalışmaya devam ediyorsa, işçiye yeni bir iş bulması için çalışma saatleri içinde günde en az iki saat iş arama izni vermek zorundadır. İşçi isterse bu izinleri birleştirerek toplu kullanabilir. İş arama izni için ücretten kesinti yapılamaz.</p>
 <p class="not">Sonuç bilgilendirme amaçlıdır. Kıdem tazminatınız için <a href="${u('/kidem-tazminati-hesaplama/')}">kıdem tazminatı hesaplama</a> aracını kullanın.</p>`,
   };
 }
@@ -93,6 +124,8 @@ function issizlikSayfasi(B) {
   const k = p.issizlikOdenegi;
   const alt = issizlikOdenegi(p, { ortalamaBrut: au.brut, primGun: 600 });
   const ust = issizlikOdenegi(p, { ortalamaBrut: au.brut * 10, primGun: 600 });
+  const o1 = issizlikOdenegi(p, { ortalamaBrut: 50000, primGun: 600 });
+  const o2 = issizlikOdenegi(p, { ortalamaBrut: 100000, primGun: 1080 });
   return {
     yol: '/issizlik-maasi-hesaplama/',
     baslik: `İşsizlik Maaşı Hesaplama ${yil}`,
@@ -118,6 +151,11 @@ ${dokumTablosu([
 <p>Günlük işsizlik ödeneği, son dört aylık prime esas kazancın günlük ortalamasının ${yuzde(k.oran)}'ıdır. Aylık ödenek, brüt asgari ücretin ${yuzde(k.tavanOrani)}'ini (${yil} yılında ${tl(ust.brutOdenek)}) geçemez. Ödenekten yalnızca damga vergisi (${binde(p.damgaOrani)}) kesilir.</p>
 <h2>İşsizlik maaşı kaç ay ödenir?</h2>
 ${dokumTablosu(k.sureler.map((s) => [`Son 3 yılda en az ${s.primGun} gün prim`, `${s.gun} gün (${s.gun / 30} ay)`]))}
+<h2>Örnek hesap</h2>
+<p>Son dört ayın brüt ücret ortalaması 50.000 TL olan ve son üç yılda 600 gün prim ödemiş bir çalışan için hesaplanan aylık ödenek ${tl(o1.brutOdenek)} olur${o1.tavanUygulandi ? '; bu, üst sınıra takılmış tutardır' : ''}. Damga vergisi düşüldükten sonra eline ayda ${tl(o1.net)} geçer ve ödenek ${o1.sureGun} gün (${o1.sureGun / 30} ay) boyunca ödenir; toplam ${tl(o1.toplamNet)} eder.</p>
+<p>Ortalama brüt ücreti 100.000 TL olan bir çalışanda ise ücretin ${yuzde(k.oran)} kadarı üst sınırı ${o2.tavanUygulandi ? 'aşar; ödenek üst sınır olan' : 'aşmaz; ödenek'} ${tl(o2.brutOdenek)} üzerinden hesaplanır ve net ${tl(o2.net)} olur. Bu yüzden belirli bir ücret düzeyinin üstünde işsizlik maaşı herkes için aynıdır.</p>
+<h2>İşsizlik maaşı alırken sağlık hizmetinden yararlanılır mı?</h2>
+<p>Evet. İşsizlik ödeneği alınan süre boyunca genel sağlık sigortası primleri İşsizlik Sigortası Fonu tarafından ödenir; ödenek alan kişi ve bakmakla yükümlü olduğu kişiler sağlık hizmetlerinden yararlanmaya devam eder.</p>
 <h2>Kimler işsizlik maaşı alabilir?</h2>
 <ul>
 <li>İşten kendi isteği ve kusuru dışında çıkarılmış olmak.</li>
@@ -131,6 +169,8 @@ ${dokumTablosu(k.sureler.map((s) => [`Son 3 yılda en az ${s.primGun} gün prim`
 
 function mesaiSayfasi(B) {
   const { yil, u } = B;
+  const m50 = fazlaMesai({ brut: 50000, saat: 10, carpan: 1.5 });
+  const m25 = fazlaMesai({ brut: 50000, saat: 10, carpan: 1.25 });
   return {
     yol: '/fazla-mesai-ucreti-hesaplama/',
     baslik: `Fazla Mesai Ücreti Hesaplama ${yil}`,
@@ -149,6 +189,10 @@ ${alan('Mesai türü', `<select name="carpan"><option value="1.5">Fazla çalış
 <h2>Fazla mesai ücreti nasıl hesaplanır?</h2>
 <p>Aylık brüt maaş 225'e bölünerek saatlik ücret bulunur (ayda 30 gün, günde 7,5 saat). Haftalık 45 saati aşan çalışma <strong>fazla çalışmadır</strong> ve her saati için saatlik ücret %50 zamlı ödenir. Sözleşmeyle haftalık çalışma süresi 45 saatin altında belirlenmişse, bu süre ile 45 saat arasındaki çalışma <strong>fazla sürelerle çalışmadır</strong> ve %25 zamlı ödenir.</p>
 <p>Fazla çalışma için işçinin onayı gerekir ve yılda toplam 270 saati geçemez. İşçi isterse zamlı ücret yerine, fazla çalıştığı her saat için 1 saat 30 dakika (fazla sürelerle çalışmada 1 saat 15 dakika) serbest zaman kullanabilir.</p>
+<h2>Örnek hesap</h2>
+<p>Aylık brüt maaşı 50.000 TL olan bir çalışanın saatlik brüt ücreti ${tl(m50.saatlik)} olur (50.000 ÷ 225). Fazla çalışmanın bir saati ${tl(m50.zamliSaatlik)}, on saati ${tl(m50.brutUcret)} tutar. Aynı süre fazla sürelerle çalışma sayılıyorsa bir saat ${tl(m25.zamliSaatlik)}, on saat ${tl(m25.brutUcret)} olur.</p>
+<h2>Hafta tatili ve bayram günlerinde çalışma</h2>
+<p>Ulusal bayram ve genel tatil günlerinde çalışmayan işçiye o günün ücreti tam olarak ödenir. Bu günlerde çalışan işçiye ise ayrıca çalıştığı her gün için bir günlük ücreti daha ödenir. Bu ödeme fazla mesaiden ayrı bir haktır; tatil gününde yapılan çalışma haftalık 45 saati de aşıyorsa aşan kısım için ayrıca fazla çalışma ücreti doğar.</p>
 <h2>Fazla mesainin neti ne kadar olur?</h2>
 <p>Bu araç brüt fazla mesai ücretini verir. Fazla mesai ücreti o ayın brüt kazancına eklenir ve SGK primi, gelir vergisi ve damga vergisine tabidir. Net etkisini görmek için brüt maaşınıza fazla mesai tutarını ekleyip <a href="${u('/')}">brütten nete maaş hesaplama</a> aracını kullanın.</p>`,
   };

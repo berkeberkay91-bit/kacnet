@@ -3,7 +3,7 @@ import { yillikBordro, ayHesapla, asgariUcret, yuvarla, AYLAR } from '../../orta
 import { issizlikOdenegi } from '../../ortak/tazminat.js';
 import { tl, tam, sayi, yuzde, tarihYaz } from '../../ortak/bicim.js';
 import { ozetKartlari, maliyetTablosu, dokumTablosu } from '../../ortak/gorunum.js';
-import { ZAM_ORANLARI, zamYolu, brutYolu } from '../tutarlar.js';
+import { ZAM_ORANLARI, brutYolu } from '../tutarlar.js';
 
 const SENARYO_YOLU = '/asgari-ucret-zam-senaryolari/';
 const usd = (x) => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(x);
@@ -150,6 +150,17 @@ ${
         : `<h2>${yil + 1} asgari ücreti ne kadar olacak?</h2>
 <p>${yil + 1} asgari ücreti ${tarihYaz(B.S.P.surum)} itibarıyla açıklanmadı; açıklandığında bu sayfa güncellenecektir. O zamana kadar farklı zam oranlarında net ve brüt asgari ücretin ne olacağını <a href="${u(SENARYO_YOLU)}">${yil + 1} asgari ücret zam senaryoları</a> sayfasında görebilirsiniz.</p>`
     }
+<h2>Asgari ücret nasıl belirlenir?</h2>
+<p>Asgari ücreti; işçi, işveren ve hükûmet temsilcilerinden beşer üyeyle, toplam on beş kişiden oluşan Asgari Ücret Tespit Komisyonu belirler. Komisyonun kararı Resmî Gazete'de yayımlanır ve kesindir. Belirlenen tutar bütün sektörler ve bütün yaş grupları için aynıdır; iş sözleşmesiyle ya da toplu iş sözleşmesiyle asgari ücretin altında ücret kararlaştırılamaz.</p>
+<h2>Asgari ücretten neden vergi kesilmiyor?</h2>
+<p>2022 yılından itibaren asgari ücret gelir vergisinden ve damga vergisinden istisnadır. Bu yüzden asgari ücretlinin bordrosunda yalnızca iki kesinti bulunur: ${yuzde(p.sgk.isciOran)} SGK işçi payı (${tl(au.sgk)}) ve ${yuzde(p.sgk.isciIssizlikOran)} işsizlik sigortası işçi payı (${tl(au.issizlik)}). Net tutar yılın her ayında aynıdır; on iki ayda toplam ${tl(au.net * 12)} eder. Aynı uygulama nedeniyle asgari geçim indirimi (AGİ) kaldırılmıştır; medeni durum ve çocuk sayısı net asgari ücreti değiştirmez.</p>
+<h2>Asgari ücret, daha yüksek maaş alanları nasıl etkiler?</h2>
+<ul>
+<li><strong>Vergi istisnası herkese uygulanır.</strong> Ücreti ne olursa olsun her çalışanın maaşının asgari ücrete kadar olan kısmı vergiden istisnadır; asgari ücret arttığında brütü değişmeyen çalışanın da neti artar.</li>
+<li><strong>SGK prim tavanı asgari ücrete bağlıdır.</strong> Prime esas kazancın üst sınırı brüt asgari ücretin ${p.sgk.tavanCarpani} katıdır (${tl(au.sgkTavani)}).</li>
+<li><strong>İşsizlik maaşının alt ve üst sınırı asgari ücretle birlikte değişir.</strong> Ayrıntısı <a href="${u('/issizlik-maasi-hesaplama/')}">işsizlik maaşı hesaplama</a> sayfasındadır.</li>
+</ul>
+<p>Kendi maaşınızın netini görmek için <a href="${u('/')}">brütten nete maaş hesaplama</a> aracını, istisnanın aylık tutarlarını görmek için <a href="${u('/gelir-vergisi-dilimleri/')}">gelir vergisi dilimleri</a> sayfasını kullanın.</p>
 <h2>Yıllara göre asgari ücret</h2>
 ${gecmisTablosu(B)}`,
   };
@@ -162,7 +173,7 @@ function senaryoMerkezi(B) {
   const acik = aciklananAsgari(B.S.P, p, yil);
   const satirlar = ZAM_ORANLARI.map((n) => {
     const s = senaryo(p, n);
-    return `<tr><th scope="row"><a href="${u(zamYolu(n))}">%${n}</a></th><td>${sayi(s.au.brut)}</td><td class="net">${sayi(s.au.net)}</td><td>${sayi(s.au.net - bugun.net)}</td><td>${sayi(s.kayit.maliyet)}</td></tr>`;
+    return `<tr><th scope="row">%${n}</th><td>${sayi(s.au.brut)}</td><td class="net">${sayi(s.au.net)}</td><td>${sayi(s.au.net - bugun.net)}</td><td>${sayi(s.kayit.maliyet)}</td></tr>`;
   }).join('');
   return {
     yol: SENARYO_YOLU,
@@ -180,57 +191,24 @@ function senaryoMerkezi(B) {
 <p class="not">Tutarlar TL'dir. İşverene maliyet, teşviksiz aylık tutardır. Bugünkü net asgari ücret ${tl(bugun.net)}'dir.</p>
 <h2>Senaryolar nasıl hesaplanıyor?</h2>
 <p>Yeni brüt asgari ücret, bugünkü brüt tutarın zam oranı kadar artırılmasıyla bulunur. Brüt tutardan ${yuzde(p.sgk.isciOran)} SGK işçi payı ve ${yuzde(p.sgk.isciIssizlikOran)} işsizlik sigortası işçi payı düşülür; asgari ücret gelir vergisinden ve damga vergisinden istisna olduğu için başka kesinti yapılmaz. Bu nedenle net asgari ücret, brüt tutarın ${yuzde(1 - p.sgk.isciOran - p.sgk.isciIssizlikOran)}'idir.</p>
+<h2>Tablo nasıl okunur?</h2>
+<p>Her satır, o zam oranı gerçekleşirse ortaya çıkacak tutarları gösterir. <strong>Aylık net artış</strong>, asgari ücretlinin eline her ay bugüne göre fazladan geçecek tutardır. <strong>İşverene maliyet</strong> ise brüt ücrete SGK ve işsizlik sigortası işveren paylarının eklenmesiyle bulunur; işverenin bir asgari ücretli için ödeyeceği aylık toplamı gösterir. Örneğin zam %30 olursa net asgari ücret ${tl(senaryo(p, 30).au.net)}, işverene maliyet ${tl(senaryo(p, 30).kayit.maliyet)} olur.</p>
+<h2>Asgari ücret zammı kimleri etkiler?</h2>
+<p>Zam yalnızca asgari ücretlileri ilgilendirmez. Maaşın asgari ücrete kadar olan kısmı vergiden istisna olduğu için asgari ücret arttığında bütün ücretlilerin vergi istisnası büyür. SGK prim tavanı, işsizlik maaşının alt ve üst sınırı da asgari ücrete bağlı olarak yükselir. Bunların ayrıntısını <a href="${u('/rehber/zam-donemi-rehberi/')}">zam döneminde maaş hesabı</a> rehberinde anlattık.</p>
 <p>Bugünkü tutarlar ve kesinti dökümü için <a href="${u('/asgari-ucret/')}">asgari ücret ${yil}</a> sayfasına bakın. Kendi maaşınıza zam hesaplamak için <a href="${u('/zam-hesaplama/')}">zam hesaplama</a> aracını kullanın.</p>`,
   };
 }
 
-function senaryoSayfasi(B, n) {
-  const { p, yil, u } = B;
-  const hedef = yil + 1;
-  const s = senaryo(p, n);
-  const { bugun, au, kayit, ps } = s;
-  const bugunKayit = ayHesapla(p, 12, bugun.brut).kayit;
-  const io = (pp, a) => issizlikOdenegi(pp, { ortalamaBrut: a.brut * 10, primGun: 600 }).net;
-  const satir = (ad, eski, yeni) => `<tr><th scope="row">${ad}</th><td>${sayi(eski)}</td><td class="net">${sayi(yeni)}</td><td>${sayi(yeni - eski)}</td></tr>`;
-  const komsu = ZAM_ORANLARI.filter((x) => x !== n && Math.abs(x - n) <= 4);
-  const netArtis = au.net - bugun.net;
-  const acik = aciklananAsgari(B.S.P, p, yil);
-  return {
-    yol: zamYolu(n),
-    baslik: `Asgari Ücrete Yüzde ${n} Zam Gelirse Ne Kadar Olur? (${hedef})`,
-    aciklama: `Asgari ücrete %${n} zam yapılırsa ${hedef} net asgari ücreti ${tl(au.net)}, brüt asgari ücret ${tl(au.brut)} olur. Aylık net artış ${tl(netArtis)}; işverene maliyet ${tl(kayit.maliyet)}.`,
-    kirinti: [['/asgari-ucret/', `Asgari ücret ${yil}`], [SENARYO_YOLU, `${hedef} zam senaryoları`]],
-    icerik: `<h1>Asgari ücrete %${n} zam gelirse ne kadar olur?</h1>
-<p class="yanit"><strong>Asgari ücrete %${n} zam yapılırsa net asgari ücret ${tl(au.net)}, brüt asgari ücret ${tl(au.brut)} olur.</strong> Bugünkü net asgari ücret ${tl(bugun.net)} olduğuna göre bu, aylık ${tl(netArtis)}, yıllık ${tl(netArtis * 12)} net artış demektir.</p>
-<p class="uyari">${
-      acik
-        ? `${hedef} asgari ücreti net ${tl(acik.au.net)}, brüt ${tl(acik.au.brut)} olarak açıklandı (zam oranı ${yuzde(acik.oran)}); ayrıntılar <a href="${u('/asgari-ucret/')}">asgari ücret</a> sayfasındadır. Bu sayfa, zam %${n} olsaydı tutarın ne olacağını gösteren bir senaryodur.`
-        : `Bu bir senaryodur; ${hedef} asgari ücreti ${tarihYaz(B.S.P.surum)} itibarıyla açıklanmadı.`
-    } Hesap, ${yil} yılında geçerli kesinti oranlarının ve asgari ücretin gelir ve damga vergisi istisnasının ${hedef} yılında da sürdüğü varsayımına dayanır. Resmî tutar günlük brüt ücret üzerinden belirlendiği için birkaç lira farklı çıkabilir.</p>
-${ozetKartlari([
-      { etiket: `%${n} zamlı net`, deger: tl(au.net), vurgu: true },
-      { etiket: `%${n} zamlı brüt`, deger: tl(au.brut) },
-      { etiket: 'Aylık net artış', deger: tl(netArtis) },
-      { etiket: 'İşverene maliyet', deger: tl(kayit.maliyet), not: 'teşviksiz, aylık' },
-    ])}
-<h2>Bugünkü asgari ücretle karşılaştırma</h2>
-<div class="tablo-kap"><table class="tablo"><thead><tr><th scope="col">Kalem</th><th scope="col">Bugün (${yil})</th><th scope="col">%${n} zamla</th><th scope="col">Fark</th></tr></thead><tbody>
-${satir('Brüt asgari ücret', bugun.brut, au.brut)}
-${satir(`SGK işçi payı (${yuzde(p.sgk.isciOran)})`, bugun.sgk, au.sgk)}
-${satir(`İşsizlik sigortası işçi payı (${yuzde(p.sgk.isciIssizlikOran)})`, bugun.issizlik, au.issizlik)}
-${satir('Net asgari ücret', bugun.net, au.net)}
-${satir('İşverene maliyet (teşviksiz)', bugunKayit.maliyet, kayit.maliyet)}
-${Object.keys(kayit.tesvik).map((ad) => satir(`İşverene maliyet (${sayi(kayit.tesvik[ad].puan * 100).replace(',00', '')} puan teşvikli)`, bugunKayit.tesvik[ad].maliyet, kayit.tesvik[ad].maliyet)).join('\n')}
-${satir('Günlük brüt asgari ücret', yuvarla(bugun.brut / 30), yuvarla(au.brut / 30))}
-${satir('Saatlik brüt asgari ücret', yuvarla(bugun.brut / 225), yuvarla(au.brut / 225))}
-${satir('SGK prime esas kazanç tavanı', bugun.sgkTavani, au.sgkTavani)}
-${satir('İşsizlik maaşı üst sınırı (net)', io(p, bugun), io(ps, au))}
-</tbody></table></div>
-<p class="not">Tutarlar TL'dir. Asgari ücrete bağlı tutarlar (prim tavanı, işsizlik maaşı sınırı) asgari ücretle birlikte aynı oranda artar.</p>
-<h2>Diğer zam oranları</h2>
-<ul class="izgara">${komsu.map((x) => `<li><a href="${u(zamYolu(x))}">%${x} zam<small>net ${tl(senaryo(p, x).au.net)}</small></a></li>`).join('')}</ul>
-<p><a href="${u(SENARYO_YOLU)}">Bütün zam senaryolarını tek tabloda görün →</a></p>`,
-  };
+/** 60.000 TL brüt maaşta ilk dilim değişiminin nete etkisi (cümle). */
+function dilimOrnegi(B) {
+  const { p } = B;
+  const brut = 60000;
+  const b = yillikBordro(p, brut);
+  const i = b.aylar.findIndex((a, k) => k > 0 && a.dilim !== b.aylar[k - 1].dilim);
+  if (i < 0) return `${tam(brut)} TL brüt maaş yıl boyunca ilk dilimde kalır; net maaş değişmez.`;
+  const once = b.aylar[i - 1];
+  const sonra = b.aylar[i];
+  return `${tam(brut)} TL brüt maaş alan bir çalışanın kümülatif matrahı ${AYLAR[sonra.ay - 1]} ayında ${tam(p.gelirVergisi[0].ust)} TL'yi aşar. O ay ödenen gelir vergisi ${tl(once.gv)} tutarından ${tl(sonra.gv)} tutarına çıkar ve net maaş ${tl(once.net)} tutarından ${tl(sonra.net)} tutarına iner. Dilime girilen ay matrahın yalnızca bir bölümü üst orandan vergilendirildiği için düşüş bir sonraki ay daha da büyür.`;
 }
 
 function dilimlerSayfasi(B) {
@@ -259,7 +237,7 @@ function dilimlerSayfasi(B) {
         const ay = b.aylar.find((a) => a.dilim >= oran);
         return `<td>${ay ? AYLAR[ay.ay - 1] : '—'}</td>`;
       });
-      const baglanti = B.brutOzet.has(brut) ? `<a href="${u(brutYolu(brut))}">${tam(brut)} TL</a>` : `${tam(brut)} TL`;
+      const baglanti = B.brutSayfaVar.has(brut) ? `<a href="${u(brutYolu(brut))}">${tam(brut)} TL</a>` : `${tam(brut)} TL`;
       return `<tr><th scope="row">${baglanti}</th>${hucreler.join('')}</tr>`;
     })
     .join('');
@@ -285,10 +263,12 @@ function dilimlerSayfasi(B) {
 <h2>Asgari ücret vergi istisnasının aylık tutarları (${yil})</h2>
 <p>Bütün ücretlilerde, maaşın asgari ücrete isabet eden kısmının gelir vergisi ve damga vergisi alınmaz. Düşülen tutar, asgari ücretin kendi kümülatif matrahı üst dilime girdikçe artar:</p>
 <div class="tablo-kap"><table class="tablo"><thead><tr><th scope="col">Ay</th><th scope="col">Gelir vergisi istisnası</th><th scope="col">Damga vergisi istisnası</th></tr></thead><tbody>${istisnaSatirlari}</tbody></table></div>
-<p>Kendi maaşınızın aydan aya netini görmek için <a href="${u('/')}">brütten nete maaş hesaplama</a> aracını kullanın.</p>`,
+<h2>Dilim değişince net maaş ne kadar düşer?</h2>
+<p>${dilimOrnegi(B)}</p>
+<p>Kendi maaşınızın aydan aya netini görmek için <a href="${u('/')}">brütten nete maaş hesaplama</a> aracını kullanın. Konunun örnekli anlatımı <a href="${u('/rehber/net-maas-neden-duser/')}">net maaş yıl içinde neden düşer?</a> rehberindedir.</p>`,
   };
 }
 
 export function uret(B) {
-  return [asgariSayfasi(B), senaryoMerkezi(B), ...ZAM_ORANLARI.map((n) => senaryoSayfasi(B, n)), dilimlerSayfasi(B)];
+  return [asgariSayfasi(B), senaryoMerkezi(B), dilimlerSayfasi(B)];
 }

@@ -3,7 +3,7 @@ import { asgariUcret } from '../../ortak/bordro.js';
 import { zamUygula, brutZamNetEtkisi } from '../../ortak/zam.js';
 import { tl, tam, yuzde } from '../../ortak/bicim.js';
 import { zamSonucu, zamOraniSonucu } from '../../ortak/gorunum.js';
-import { GENEL_ZAM_ORANLARI, ZAM_ORANLARI, genelZamYolu, zamYolu } from '../tutarlar.js';
+import { GENEL_ZAM_SAYFALARI, genelZamYolu } from '../tutarlar.js';
 
 const ANA_YOL = '/zam-hesaplama/';
 const alan = (etiket, girdi) => `<label class="alan"><span>${etiket}</span>${girdi}</label>`;
@@ -48,7 +48,7 @@ function netTablosu(oran) {
 function anaSayfa(B) {
   const { p, yil, u } = B;
   const hedef = yil + 1;
-  const yaygin = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60];
+  const yaygin = GENEL_ZAM_SAYFALARI;
   return {
     yol: ANA_YOL,
     baslik: `Zam Hesaplama ${hedef}: Maaş Zammı ve Yüzde Zam Oranı Hesaplama`,
@@ -77,9 +77,7 @@ ${alan('Enflasyon (%) — isteğe bağlı', tutar('enflasyon', '', false))}
 <p>Reel zam, zammın enflasyondan arındırılmış hâlidir ve alım gücünüzün gerçekte ne kadar değiştiğini gösterir: <strong>(1 + zam) ÷ (1 + enflasyon) − 1</strong>. Örneğin %30 zam ve %35 enflasyonda reel zam yaklaşık −%3,7 olur; maaş rakam olarak artsa da alım gücü azalır. Araçtaki “enflasyon” alanına yıllık enflasyon oranını yazarak reel zammınızı görebilirsiniz.</p>
 <h2>Sık aranan zam oranları</h2>
 <ul class="izgara">${yaygin.map((n) => `<li><a href="${u(genelZamYolu(n))}">%${n} zam hesaplama<small>50.000 TL → ${tl(zamUygula(50000, n).yeni)}</small></a></li>`).join('')}</ul>
-<h2>Bütün zam oranları</h2>
-<p class="baglanti-listesi">${GENEL_ZAM_ORANLARI.map((n) => `<a href="${u(genelZamYolu(n))}">%${n}</a>`).join(' · ')}</p>
-<p>Asgari ücret için ayrı bir tablo var: <a href="${u('/asgari-ucret-zam-senaryolari/')}">${hedef} asgari ücret zam senaryoları</a>.</p>
+<p>Başka bir oran için yukarıdaki araca oranı yazmanız yeterlidir. Asgari ücret için ayrı bir tablo var: <a href="${u('/asgari-ucret-zam-senaryolari/')}">${hedef} asgari ücret zam senaryoları</a>.</p>
 <h2>Diğer zam hesaplamaları</h2>
 <ul class="izgara genis">
 <li><a href="${u('/memur-maas-zammi-hesaplama/')}">Memur maaş zammı<small>Enflasyon farkı ve toplu sözleşme zammı</small></a></li>
@@ -96,10 +94,8 @@ function oranSayfasi(B, n) {
   const ornek = zamUygula(50000, n);
   const ornekNet = brutZamNetEtkisi(p, 50000, n);
   const auZam = brutZamNetEtkisi(p, au.brut, n);
-  const komsu = GENEL_ZAM_ORANLARI.filter((x) => x !== n && Math.abs(x - n) <= (n >= 60 ? 15 : 4));
-  const asgariBaglanti = ZAM_ORANLARI.includes(n)
-    ? ` Ayrıntılı kesinti ve işveren maliyeti dökümü için <a href="${u(zamYolu(n))}">asgari ücrete %${n} zam</a> sayfasına bakın.`
-    : '';
+  const komsu = GENEL_ZAM_SAYFALARI.filter((x) => x !== n);
+  const asgariBaglanti = ` Bütün oranlar için <a href="${u('/asgari-ucret-zam-senaryolari/')}">asgari ücret zam senaryoları</a> tablosuna bakın.`;
   return {
     yol: genelZamYolu(n),
     baslik: `Yüzde ${n} Zam Hesaplama: %${n} Zam Ne Kadar Eder?`,
@@ -121,12 +117,12 @@ ${netTablosu(n)}
 <p>${yil} asgari ücreti brüt ${tl(au.brut)}, net ${tl(au.net)}. %${n} zam yapılırsa brüt ${tl(auZam.yeniBrut)}, net yaklaşık ${tl(auZam.netSonra)} olur (${yil} parametreleriyle).${asgariBaglanti}</p>
 <h2>%${n} zam nasıl hesaplanır?</h2>
 <p>Maaşınızı ${tam(n)} ile çarpıp 100'e bölerek zam tutarını bulun, sonra maaşınıza ekleyin. Kısa yol: maaş × ${tam(Math.round((1 + n / 100) * 100) / 100)}. Aldığınız zammın yüzde kaç olduğunu bilmiyorsanız <a href="${u(ANA_YOL)}">zam hesaplama</a> sayfasındaki zam oranı aracını kullanın.</p>
-<h2>Yakın zam oranları</h2>
+<h2>Diğer zam oranları</h2>
 <ul class="izgara">${komsu.map((x) => `<li><a href="${u(genelZamYolu(x))}">%${x} zam<small>50.000 TL → ${tl(zamUygula(50000, x).yeni)}</small></a></li>`).join('')}</ul>
 <p class="not">Sonuçlar bilgilendirme amaçlıdır; net tutarlar ${yil} yılı vergi ve prim parametreleriyle hesaplanmıştır.</p>`,
   };
 }
 
 export function uret(B) {
-  return [anaSayfa(B), ...GENEL_ZAM_ORANLARI.map((n) => oranSayfasi(B, n))];
+  return [anaSayfa(B), ...GENEL_ZAM_SAYFALARI.map((n) => oranSayfasi(B, n))];
 }

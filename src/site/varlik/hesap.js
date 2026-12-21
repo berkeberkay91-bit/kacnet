@@ -72,6 +72,20 @@ function basitKur(form, sonuc, hesapla) {
   });
   form.addEventListener('change', ciz);
   form.addEventListener('input', gecikmeli(ciz, 350));
+
+  // Eski "yüzde N zam hesaplama" adresleri zam aracına ?oran=N ile yönlenir; oran forma yazılır.
+  if (form.dataset.arac === 'zam') {
+    const q = new URLSearchParams(location.search);
+    let adrestenGeldi = false;
+    for (const ad of ['maas', 'oran']) {
+      const v = sayiOku(q.get(ad));
+      if (v > 0 && form.elements[ad]) {
+        form.elements[ad].value = ad === 'maas' ? tam(v) : String(v).replace('.', ',');
+        adrestenGeldi = true;
+      }
+    }
+    if (adrestenGeldi) ciz();
+  }
 }
 
 const ARACLAR = {

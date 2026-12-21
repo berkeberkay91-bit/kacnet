@@ -26,11 +26,26 @@ bash kurulum/durum.sh       # yayındaki sitenin durumu
 | `veri/asgari-ucret-gecmis.json` | Yıllara göre brüt ve net asgari ücret |
 | `src/ortak/` | Hesap motoru, biçimlendirme ve HTML parçaları (tarayıcıya da gider) |
 | `src/site/sayfalar/` | Sayfa üreticileri |
-| `src/site/tutarlar.js` | Tutar başına sayfa üretilecek brüt ve net tutar listeleri |
+| `src/site/sayfalar/rehber.js` | Rehber yazıları (örnekleri hesap motorundan üretilir) |
+| `src/site/sayfalar/yonlendirme.js` | Kaldırılan tutar ve oran sayfalarının eski adresleri → hesaplayıcı |
+| `src/site/tutarlar.js` | Tablo satırları ile kendi sayfası olan (az sayıda) tutar ve oran listeleri |
 | `src/site/yapi.js` | Derleme betiği |
 | `src/site/indexnow.js` | Değişen sayfaları arama motorlarına bildirir |
 | `test/` | Resmî rakamlarla karşılaştırmalı testler |
 | `.github/workflows/yayin.yml` | Test → derleme → yayın → bildirim |
+
+## Sayfa sayısı neden sınırlı?
+
+İlk sürümde tablodaki her tutar ve her zam oranı için ayrı sayfa üretiliyordu (yaklaşık 520 sayfa). Aynı kalıbın
+rakamı değişmiş yüzlerce kopyası Search Console'da “kopya” olarak işaretlendi ve AdSense başvurusu Aralık 2026'da
+geri çevrildi. Bu yüzden:
+
+- Yalnızca en çok aranan tutarların ve oranların kendi sayfası vardır (`brutSayfalari`, `netSayfalari`,
+  `GENEL_ZAM_SAYFALARI`); testteki sınır (40) bu listelerin yeniden şişmesini engeller.
+- Diğer tutarlar tablo sayfalarında satır olarak durur; ayrıntısı canlı hesaplayıcıda açılır.
+- Kaldırılan adresler anında yönlendirme sayfasıyla hesaplayıcıya gider (GitHub Pages 301 desteklemez); bu
+  sayfalar dizine eklenmez ve site haritasına girmez.
+- Derleme, var olmayan ya da yönlendirilmiş bir adrese iç bağlantı bulursa durur.
 
 ## Otomasyon
 
@@ -51,6 +66,7 @@ bash kurulum/alan-adi-bagla.sh ornek.com                       # özel alan adı
 bash kurulum/ayar.sh googleDogrulama <kod>                     # Search Console doğrulaması
 bash kurulum/ayar.sh gaOlcumId G-XXXXXXXXXX                    # Google Analytics 4
 bash kurulum/ayar.sh adsensePubId ca-pub-1234567890123456      # AdSense (reklam betiği + ads.txt)
+bash kurulum/ayar.sh iletisimEposta ad@ornek.com               # İletişim sayfasındaki e-posta adresi
 ```
 
 ## Yeni yıl parametreleri nasıl eklenir?

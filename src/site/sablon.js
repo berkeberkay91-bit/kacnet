@@ -9,10 +9,12 @@ const MENU = {
     ['/zam-hesaplama/', 'Zam Hesaplama'],
     ['/kidem-tazminati-hesaplama/', 'Kıdem Tazminatı'],
     ['/araclar/', 'Tüm Araçlar'],
+    ['/rehber/', 'Rehber'],
   ],
   en: [
     ['/en/', 'Salary Calculator'],
     ['/en/turkey-minimum-wage/', 'Minimum Wage'],
+    ['/en/about/', 'About'],
     ['/', 'Türkçe'],
   ],
 };
@@ -50,8 +52,8 @@ export function sablonKur(S, varlik) {
       .map((k) => `<meta name="google-site-verification" content="${kacis(k)}">`).join('');
     const menu = MENU[dil].map(([y, ad]) => `<a href="${u(y)}"${y === yol ? ' aria-current="page"' : ''}>${ad}</a>`).join('');
     const altBaglantilar = tr
-      ? [['/araclar/', 'Tüm araçlar'], ['/brut-maas-tablosu/', 'Brüt–net tablosu'], ['/net-maas-tablosu/', 'Net–brüt tablosu'], ['/yontem-ve-kaynaklar/', 'Yöntem ve kaynaklar'], ['/hakkinda/', 'Hakkında'], ['/gizlilik/', 'Gizlilik'], ['/en/', 'English']]
-      : [['/en/', 'Salary calculator'], ['/en/turkey-minimum-wage/', 'Minimum wage'], ['/yontem-ve-kaynaklar/', 'Sources (TR)'], ['/gizlilik/', 'Privacy (TR)'], ['/', 'Türkçe']];
+      ? [['/araclar/', 'Tüm araçlar'], ['/rehber/', 'Rehber'], ['/brut-maas-tablosu/', 'Brüt–net tablosu'], ['/net-maas-tablosu/', 'Net–brüt tablosu'], ['/yontem-ve-kaynaklar/', 'Yöntem ve kaynaklar'], ['/hakkinda/', 'Hakkında'], ['/iletisim/', 'İletişim'], ['/gizlilik/', 'Gizlilik'], ['/en/', 'English']]
+      : [['/en/', 'Salary calculator'], ['/en/turkey-minimum-wage/', 'Minimum wage'], ['/en/about/', 'About'], ['/en/contact/', 'Contact'], ['/en/privacy/', 'Privacy'], ['/yontem-ve-kaynaklar/', 'Sources (TR)'], ['/', 'Türkçe']];
 
     return `<!doctype html>
 <html lang="${dil}">
@@ -93,5 +95,29 @@ ${betik ? `<script type="module" src="${u(`/${varlik}/hesap.js`)}"></script>` : 
 `;
   }
 
-  return { u, tamUrl, sayfa };
+  /**
+   * Kaldırılmış bir adresten yeni adrese yönlendirme sayfası. GitHub Pages sunucu taraflı (301)
+   * yönlendirme desteklemediği için anında meta yenileme kullanılır; arama motorları bunu kalıcı
+   * yönlendirme sayar. Sayfa dizine eklenmez ve site haritasına girmez.
+   */
+  function yonlendirme({ hedef, baslik }) {
+    const adres = u(hedef);
+    return `<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>${kacis(baslik)} | ${S.siteAdi}</title>
+<link rel="canonical" href="${kacis(tamUrl(hedef.split('?')[0]))}">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=${kacis(adres)}">
+<script>location.replace(${JSON.stringify(adres)})</script>
+</head>
+<body>
+<p>Bu sayfa taşındı: <a href="${kacis(adres)}">${kacis(baslik)}</a></p>
+</body>
+</html>
+`;
+  }
+
+  return { u, tamUrl, sayfa, yonlendirme };
 }

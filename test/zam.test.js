@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { zamUygula, zamOrani, reelZam, brutZamNetEtkisi, enflasyonFarki, memurZammi } from '../src/ortak/zam.js';
 import { yillikBordro } from '../src/ortak/bordro.js';
 import { zamSonucu, zamOraniSonucu, memurZamSonucu } from '../src/ortak/gorunum.js';
-import { GENEL_ZAM_ORANLARI, genelZamYolu } from '../src/site/tutarlar.js';
+import { GENEL_ZAM_ORANLARI, GENEL_ZAM_SAYFALARI, genelZamYolu } from '../src/site/tutarlar.js';
 
 const P = JSON.parse(readFileSync(new URL('../veri/parametreler.json', import.meta.url), 'utf8'));
 const yil = P.guncelYil;
@@ -95,4 +95,7 @@ test('zam sayfaları: yüzde listesi benzersiz, sıralı ve adresleri geçerli',
   assert.deepEqual([...GENEL_ZAM_ORANLARI].sort((a, b) => a - b), GENEL_ZAM_ORANLARI);
   for (const n of GENEL_ZAM_ORANLARI) assert.match(genelZamYolu(n), /^\/yuzde-\d+-zam-hesaplama\/$/);
   assert.ok(GENEL_ZAM_ORANLARI.includes(30) && GENEL_ZAM_ORANLARI.includes(100));
+  // Kendi sayfası olan oranlar, bilinen oranların küçük bir alt kümesidir.
+  for (const n of GENEL_ZAM_SAYFALARI) assert.ok(GENEL_ZAM_ORANLARI.includes(n), `%${n} bilinen oranlar arasında yok`);
+  assert.ok(GENEL_ZAM_SAYFALARI.includes(30));
 });

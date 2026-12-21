@@ -4,6 +4,7 @@ import { enSayi, enTam, yuzde, tarihYaz } from '../../ortak/bicim.js';
 import { ozetKartlari, maliyetTablosu, dokumTablosu } from '../../ortak/gorunum.js';
 import { maasFormu } from './maas.js';
 import { gecmisTablosu } from './asgari.js';
+import { epostaBaglantisi } from './kurumsal.js';
 
 const try_ = (x) => `${enSayi(x)} TRY`;
 const usd = (x) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(x);
@@ -104,12 +105,117 @@ ${dokumTablosu([
 <h2>Cost to the employer</h2>
 ${maliyetTablosu(p, ilk, { dil: 'en' })}
 ${doviz}
+<h2>How the minimum wage is set</h2>
+<p>The minimum wage is determined by the Minimum Wage Determination Commission, a fifteen-member body with five representatives each from workers, employers and the government. Its decision is published in the Official Gazette and is final. There is a single national rate: it does not vary by sector, region or age, and no employment contract may set pay below it.</p>
+<h2>Why no tax is withheld</h2>
+<p>Since 2022 the minimum wage has been exempt from income tax and stamp tax, so the only deductions are the employee's social security (${yuzde(p.sgk.isciOran, 'en')}) and unemployment insurance (${yuzde(p.sgk.isciIssizlikOran, 'en')}) contributions. The same exemption applies to every employee up to the amount of the minimum wage, which is why a rise in the minimum wage also increases the net pay of people who earn more. The social security earnings ceiling is tied to it as well: ${p.sgk.tavanCarpani} times the gross minimum wage, or ${try_(au.sgkTavani)} per month in ${yil}.</p>
 <h2>Minimum wage history</h2>
 ${gecmisTablosu(B, 'en')}
 <p>For any other salary, use the <a href="${u('/en/')}">Turkey salary calculator</a>.</p>`,
   };
 }
 
+const KIRINTI_EN = [['/en/', 'Salary calculator']];
+const PRIVACY_UPDATED = '2026-12-21';
+
+function aboutEn(B) {
+  const { S, u } = B;
+  return {
+    yol: '/en/about/',
+    dil: 'en',
+    alternatif: { tr: '/hakkinda/' },
+    kirinti: KIRINTI_EN,
+    baslik: `About ${S.siteAdi}`,
+    aciklama: `${S.siteAdi} is an independent salary calculator for Turkey: gross-to-net pay for every month of the year, minimum wage and severance figures, all based on official rates.`,
+    icerik: `<h1>About ${S.siteAdi}</h1>
+<p>${S.siteAdi} is an independent calculator site that answers one of the most common questions in Turkish working life: how much of a gross salary actually reaches the employee, month by month.</p>
+<h2>Who runs the site?</h2>
+<p>${S.siteAdi} is an independent, personal project. It is not operated by a company, a bank, an accounting firm or a public body, and no institution directs its content. The entire code base and the data behind the calculations are open source; anyone can inspect how each figure is produced in the <a href="${S.depoUrl}" rel="noopener">source code repository</a>.</p>
+<h2>What makes it different?</h2>
+<ul>
+<li><strong>All twelve months are shown.</strong> Turkish income tax is withheld on a cumulative basis, so the net pay for a fixed gross salary changes during the year. Instead of a single number the site shows every month and marks the months in which the tax bracket changes.</li>
+<li><strong>Figures come from official sources.</strong> Minimum wage, contribution rates, tax brackets and ceilings are taken from the Official Gazette, the Social Security Institution and the Ministry of Labour and Social Security. The full list is on the <a href="${u('/yontem-ve-kaynaklar/')}">methods and sources</a> page (in Turkish).</li>
+<li><strong>The engine is tested.</strong> The calculation engine cannot be published unless it reproduces the official net minimum wage and employer cost to the last kuruş; automated tests run on every update.</li>
+<li><strong>Your input stays with you.</strong> Calculations run in your browser; the amounts you type are not sent to the site.</li>
+</ul>
+<h2>How are the figures kept up to date?</h2>
+<p>Payroll parameters change a few times a year: the minimum wage and tax brackets at year end, the severance pay ceiling in January and July. In those periods the official sources are checked and changed figures are entered only from the official text; press estimates are never used. Currency equivalents on the minimum wage page are refreshed daily with the central bank rate. The “data version” date at the bottom of every page shows which data set is in use; it is currently ${tarihYaz(S.P.surum, 'en')}.</p>
+<h2>How is the site funded?</h2>
+<p>The site is free to use and requires no registration. ${S.adsensePubId ? `Its costs are covered by the advertisements shown on its pages. Advertisers have no influence on the calculations or the content; see the <a href="${u('/en/privacy/')}">privacy</a> page for details on ads and cookies.` : `It carries no advertising; see the <a href="${u('/en/privacy/')}">privacy</a> page for details.`}</p>
+<h2>Limits of responsibility</h2>
+<p>Results are for information only and do not replace an official payslip or professional accounting or legal advice. Individual circumstances such as private pension deductions, incentives, the disability allowance or collective agreement terms can change the outcome.</p>
+<h2>Contact</h2>
+<p>To report an error or suggest a tool, see the <a href="${u('/en/contact/')}">contact</a> page.</p>`,
+  };
+}
+
+function contactEn(B) {
+  const { S, u } = B;
+  const eposta = epostaBaglantisi(S);
+  return {
+    yol: '/en/contact/',
+    dil: 'en',
+    alternatif: { tr: '/iletisim/' },
+    kirinti: KIRINTI_EN,
+    baslik: 'Contact',
+    aciklama: `How to contact ${S.siteAdi}: report a calculation error, suggest a tool or ask about the site.`,
+    icerik: `<h1>Contact</h1>
+<p class="giris">If you have found an error in a calculation, would like to suggest a tool, or want to get in touch about the site, you can reach us in the following ways.</p>
+${
+      eposta
+        ? `<h2>Email</h2>
+<p class="yanit">${eposta}</p>
+<p>You can write in English or Turkish. What you send is used only to reply to you.</p>`
+        : ''
+    }
+<h2>Reporting an error</h2>
+<p>Calculation errors can also be reported on the public <a href="${S.depoUrl}/issues" rel="noopener">issue tracker</a>. It helps if you include the page or tool you used, the amounts and dates you entered, the result the site showed and the result you expected, with an official source if you have one.</p>
+<h2>What we cannot help with</h2>
+<p>${S.siteAdi} is a calculator, not an accounting or legal advisory service. We cannot review an individual payslip or give an opinion on a dispute with an employer. For such matters please consult an accountant, a lawyer or the relevant institution.</p>
+<p>More about the site is on the <a href="${u('/en/about/')}">about</a> page.</p>`,
+  };
+}
+
+function privacyEn(B) {
+  const { S, u } = B;
+  const ads = S.adsensePubId
+    ? `<h2>Advertising</h2>
+<p>This site shows Google AdSense advertisements. Third-party vendors, including Google, use cookies to serve ads based on your prior visits to this website or other websites. You can opt out of personalised advertising in <a href="https://www.google.com/settings/ads" rel="nofollow noopener">Google Ads Settings</a>. You can read how Google uses data from partner sites <a href="https://policies.google.com/technologies/partner-sites" rel="nofollow noopener">here</a>.</p>`
+    : `<h2>Advertising</h2>
+<p>This site does not currently show advertisements. If that changes, this page will be updated and the cookies in use will be described here.</p>`;
+  const analytics = S.gaOlcumId
+    ? `<h2>Visit statistics</h2>
+<p>Google Analytics is used to understand which pages are used. It produces aggregate statistics that do not identify you (page visited, approximate location, device type) and may use cookies to do so.</p>`
+    : `<h2>Visit statistics</h2>
+<p>This site does not currently use any visitor tracking tool.</p>`;
+  return {
+    yol: '/en/privacy/',
+    dil: 'en',
+    alternatif: { tr: '/gizlilik/' },
+    kirinti: KIRINTI_EN,
+    baslik: 'Privacy',
+    aciklama: `${S.siteAdi} privacy notice: calculations run in your browser and the amounts you enter are not sent to a server. Cookies, advertising and personal data.`,
+    icerik: `<h1>Privacy</h1>
+<p class="not">Last updated: ${tarihYaz(PRIVACY_UPDATED, 'en')}</p>
+<h2>What you enter</h2>
+<p>All calculations run in your browser. The salaries, dates and other values you type into the calculators are not sent to a server, stored or shared with anyone. The amount you calculate is written only to the address bar so that you can share the page.</p>
+<h2>Accounts and personal data</h2>
+<p>The site has no accounts, forms or email sign-up; it does not ask for your name, email address or phone number.</p>
+<h2>Cookies</h2>
+<p>${S.siteAdi} itself sets no cookies and stores nothing in your browser that could identify you. The only services on the site that use cookies are the third-party services described below.</p>
+<h2>Hosting</h2>
+<p>The site consists of static files served through a content delivery service. The hosting provider may keep technical access logs such as IP addresses under its own policy for security purposes.</p>
+${analytics}
+${ads}
+<h2>When you write to us</h2>
+<p>If you contact us through the <a href="${u('/en/contact/')}">contact</a> page, your email address and message are used only to reply to you; they are not shared with third parties or used for marketing. Anything you post on the public issue tracker is visible to everyone there.</p>
+<h2>Your rights</h2>
+<p>${S.siteAdi} does not collect personal data from its visitors. If you have a question or request about personal data, including under the Turkish Personal Data Protection Law (KVKK, Law No. 6698), please use the <a href="${u('/en/contact/')}">contact</a> page. Data processed by the advertising and hosting providers in their own systems is subject to those providers' privacy policies.</p>
+<h2>Changes</h2>
+<p>This notice is updated when the services used on the site change; the date of the last update is shown at the top of the page.</p>`,
+  };
+}
+
 export function uret(B) {
-  return [hesaplayici(B), asgariUcretEn(B)];
+  return [hesaplayici(B), asgariUcretEn(B), aboutEn(B), contactEn(B), privacyEn(B)];
 }

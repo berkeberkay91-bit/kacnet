@@ -2,11 +2,10 @@
 import { yillikBordro, nettenBrute, ozet, asgariUcret, AYLAR } from '../../ortak/bordro.js';
 import { tl, tam, sayi, yuzde, binde, AY_DE } from '../../ortak/bicim.js';
 import { bordroTablosu, ozetKartlari, maliyetTablosu, dokumTablosu, maasSonucu } from '../../ortak/gorunum.js';
-import { brutYolu, netYolu, komsular } from '../tutarlar.js';
+import { kidemTazminati, ihbarTazminati, issizlikOdenegi, fazlaMesai } from '../../ortak/tazminat.js';
+import { brutZamNetEtkisi } from '../../ortak/zam.js';
+import { brutYolu, netYolu, komsular, POPULER_BRUT, POPULER_NET } from '../tutarlar.js';
 import { aciklananAsgari } from './asgari.js';
-
-const POPULER_BRUT = [40000, 45000, 50000, 55000, 60000, 65000, 70000, 75000, 80000, 90000, 100000, 150000];
-const POPULER_NET = [30000, 35000, 40000, 45000, 50000, 55000, 60000, 70000, 80000, 90000, 100000, 150000];
 
 // "%20'lik", "%40'lık": yüzde okunuşuna göre ek.
 const likEki = (oran) => (Math.round(oran * 100) % 100 === 40 ? "'lık" : "'lik");
@@ -31,14 +30,14 @@ ${secim}
 
 function brutIzgara(B, tutarlar) {
   return `<ul class="izgara">${tutarlar
-    .filter((x) => B.brutOzet.has(x))
+    .filter((x) => B.brutSayfaVar.has(x))
     .map((x) => `<li><a href="${B.u(brutYolu(x))}">${tam(x)} TL brüt<small>net ${tl(B.brutOzet.get(x).netOcak)}</small></a></li>`)
     .join('')}</ul>`;
 }
 
 function netIzgara(B, tutarlar) {
   return `<ul class="izgara">${tutarlar
-    .filter((x) => B.netOzet.has(x))
+    .filter((x) => B.netSayfaVar.has(x))
     .map((x) => `<li><a href="${B.u(netYolu(x))}">${tam(x)} TL net<small>brüt ${tl(B.netOzet.get(x).brutOcak)}</small></a></li>`)
     .join('')}</ul>`;
 }
@@ -135,12 +134,45 @@ ${temelRakamlar(B)}
 <p>Gelir vergisi her ay tek başına değil, yılbaşından o aya kadar biriken toplam matrah üzerinden hesaplanır. Toplam matrah bir dilim sınırını aştığında, aşan kısım bir üst oranla vergilendirilir ve aynı brüt maaşın neti düşer. Asgari ücret istisnası da yıl içinde büyüdüğü için bazı aylarda net maaş yeniden bir miktar yükselir. Hangi maaşın hangi ay üst dilime girdiğini <a href="${u('/gelir-vergisi-dilimleri/')}">gelir vergisi dilimleri</a> sayfasında bulabilirsiniz.</p>
 <h2>Diğer hesaplama araçları</h2>
 ${aracKartlari(B)}
+<h2>Rehber: hesabın arkasındaki kurallar</h2>
+<ul class="izgara genis">
+<li><a href="${u('/rehber/bordro-nasil-okunur/')}">Bordro nasıl okunur?<small>Bordrodaki her satır, örnek bir bordro üzerinde</small></a></li>
+<li><a href="${u('/rehber/net-maas-neden-duser/')}">Net maaş yıl içinde neden düşer?<small>Kümülatif matrah ve vergi dilimleri</small></a></li>
+<li><a href="${u('/rehber/brut-mu-net-mi/')}">Brüt mü, net mi?<small>İki sözleşme türünün yıl sonundaki farkı</small></a></li>
+</ul>
+<p><a href="${u('/rehber/')}">Bütün rehber yazıları →</a></p>
 <h2>Sık sorulan sorular</h2>
 <details><summary>Brüt maaş ile net maaş arasındaki fark nedir?</summary><p>Brüt maaş, sözleşmede yazan ve kesintiler yapılmadan önceki tutardır. Net maaş ise SGK primi, işsizlik sigortası primi, gelir vergisi ve damga vergisi kesildikten sonra çalışanın eline geçen tutardır.</p></details>
 <details><summary>Asgari ücret vergi istisnası herkese uygulanır mı?</summary><p>Evet. Ücreti ne olursa olsun bütün çalışanların maaşının asgari ücrete kadar olan kısmı gelir vergisinden ve damga vergisinden istisnadır. Bu yüzden asgari ücretin neti yıl boyunca değişmez; daha yüksek maaşlarda ise yalnızca asgari ücreti aşan kısım için vergi ödenir.</p></details>
 <details><summary>Asgari geçim indirimi (AGİ) hâlâ var mı?</summary><p>Hayır. Asgari geçim indirimi 2022'de kaldırıldı; yerine asgari ücrete kadar olan kazancın vergiden istisna edilmesi uygulaması getirildi. Bu nedenle hesaplamada medeni durum ve çocuk sayısı sorulmaz.</p></details>
 <details><summary>Hesaplamaya neler dâhil değildir?</summary><p>Hesap, emekli olmayan ve tam zamanlı çalışan bir kişi içindir. Bireysel emeklilik (BES) kesintisi, engellilik indirimi, sendika aidatı, icra kesintisi, yemek ve yol yardımı gibi kişiye ya da işyerine özel kalemler dâhil değildir.</p></details>`,
   };
+}
+
+/** Net anlaşmada brütün yıl içindeki seyri (cümle). */
+function netOrnegi(B, net) {
+  const nb = nettenBrute(B.p, net);
+  const ilk = nb.aylar[0];
+  const son = nb.aylar[11];
+  const artisAyi = nb.aylar.find((a, i) => i > 0 && a.brut > nb.aylar[i - 1].brut + 0.005);
+  return `Çalışanın eline her ay ${tam(net)} TL geçmesi için Ocak ayında ${tl(ilk.brut)} brüt gerekir; işverene maliyeti ${tl(ilk.maliyet)} olur.${
+    artisAyi
+      ? ` Gereken brüt ${AYLAR[artisAyi.ay - 1]} ayından itibaren artmaya başlar ve Aralık ayında ${tl(son.brut)} tutarına ulaşır; o ay işverene maliyet ${tl(son.maliyet)} olur. On iki ayın ortalamasında brüt ${tl(nb.toplam.ortalamaBrut)}, işverene maliyet ${tl(nb.toplam.ortalamaMaliyet)} eder.`
+      : ` Bu düzeyde brüt yıl boyunca değişmez.`
+  }`;
+}
+
+/** Üç örnek ücret için Ocak ayı işveren maliyeti tablosu. */
+function maliyetOrnekleri(B) {
+  const { p } = B;
+  const au = asgariUcret(p, 1);
+  const satirlar = [au.brut, 50000, 100000]
+    .map((brut) => {
+      const a = yillikBordro(p, brut).aylar[0];
+      return `<tr><th scope="row">${tam(brut)} TL${brut === au.brut ? ' (asgari ücret)' : ''}</th><td>${sayi(a.net)}</td><td>${sayi(a.isverenSgk + a.isverenIssizlik)}</td><td class="net">${sayi(a.maliyet)}</td><td>${sayi(a.maliyet - a.net)}</td></tr>`;
+    })
+    .join('');
+  return `<div class="tablo-kap"><table class="tablo"><thead><tr><th scope="col">Brüt maaş</th><th scope="col">Net maaş</th><th scope="col">İşveren primleri</th><th scope="col">Toplam maliyet</th><th scope="col">Maliyet − net</th></tr></thead><tbody>${satirlar}</tbody></table></div>`;
 }
 
 function nettenBruteSayfasi(B) {
@@ -159,6 +191,15 @@ ${netIzgara(B, POPULER_NET)}
 <p><a href="${u('/net-maas-tablosu/')}">Bütün net tutarların brüt karşılığını tabloda görün →</a></p>
 <h2>Netten brüte hesap neden aydan aya değişir?</h2>
 <p>Net ücret üzerinden anlaşıldığında işveren, çalışanın eline her ay aynı tutarın geçmesini sağlamak zorundadır. Gelir vergisi yıl içinde üst dilimlere çıktıkça aynı neti ödemek için daha yüksek brüt gerekir; bu yüzden brüt maaş ve işverene maliyet yılın sonuna doğru artar. Ücret brüt olarak belirlenmişse durum tersidir: brüt sabit kalır, net azalır.</p>
+<h2>Örnek: her ay 50.000 TL net</h2>
+<p>${netOrnegi(B, 50000)}</p>
+<h2>Net ücret üzerinden anlaşırken nelere dikkat edilmeli?</h2>
+<ul>
+<li><strong>Sözleşmede “net” ifadesi açıkça yazmalı.</strong> Görüşmede konuşulan net rakam sözleşmeye brüt karşılığıyla yazılırsa, yıl içinde vergi dilimi yükseldikçe elinize geçen tutar azalır.</li>
+<li><strong>Bordrodaki brüt tutar gerçek ücretinizi yansıtmalı.</strong> Kıdem ve ihbar tazminatı, işsizlik maaşı ve emeklilik için bildirilen kazanç brüt ücret üzerinden hesaplanır.</li>
+<li><strong>Zam oranının hangi tutara uygulanacağı belli olmalı.</strong> Net ücrete yapılan zam ile brüt ücrete yapılan zam aynı sonucu vermez.</li>
+</ul>
+<p>İki sözleşme türünün yıl sonundaki farkını <a href="${u('/rehber/brut-mu-net-mi/')}">brüt mü, net mi?</a> rehberinde rakamlarla karşılaştırdık.</p>
 <p>Brüt ücretiniz belliyse <a href="${u('/')}">brütten nete maaş hesaplama</a> aracını kullanın.</p>`,
   };
 }
@@ -178,8 +219,43 @@ ${maasFormu(B, { yon: 'brut', tutar: 50000, odak: 'maliyet' })}
 <h2>İşveren maliyeti nasıl hesaplanır?</h2>
 <p>İşverenin bir çalışan için katlandığı toplam maliyet üç kalemden oluşur: brüt maaş, SGK işveren payı (${yuzde(p.sgk.isverenOran)}) ve işsizlik sigortası işveren payı (${yuzde(p.sgk.isverenIssizlikOran)}). Primler, prime esas kazanç tavanı olan ${tl(asgariUcret(p, 1).sgkTavani)} tutarına kadar hesaplanır; tavanın üstündeki kısım için prim ödenmez.</p>
 <p>Primlerini düzenli ödeyen ve borcu bulunmayan işverenler SGK işveren payında indirimden yararlanır: ${yil} yılında imalat dışı sektörlerde ${puanYaz(t.genel)} puan, imalat sektöründe ${puanYaz(t.imalat)} puan. Sonuç tablosunda her iki durum ayrı satırda gösterilir.</p>
+<h2>Örnek maliyetler</h2>
+${maliyetOrnekleri(B)}
+<p class="not">Tutarlar TL'dir ve Ocak ayı içindir. “Net maaş” çalışanın eline geçen, “toplam maliyet” işverenin ödediği tutardır; aradaki fark prim ve vergilerdir.</p>
+<h2>Maliyet yıl içinde değişir mi?</h2>
+<p>Ücret brüt olarak belirlenmişse işverenin maliyeti yıl boyunca sabittir; değişen yalnızca çalışanın netidir. Ücret net olarak kararlaştırılmışsa durum tersidir: vergi dilimi yükseldikçe aynı neti ödeyebilmek için brüt ücret artar ve işverenin maliyeti yılın sonuna doğru yükselir. Net anlaşmalı bir çalışanın aydan aya maliyetini görmek için yukarıdaki araçta “netten brüte” seçeneğini kullanın.</p>
+<h2>Maliyete dâhil olmayan kalemler</h2>
+<p>Buradaki hesap yalnızca ücret ve kanuni işveren primlerini içerir. Yemek ve yol yardımı, özel sağlık sigortası, prim ve ikramiye, kıdem tazminatı karşılığı, yıllık izin ve işyerine özel diğer giderler dâhil değildir. Kanundaki işveren payı indirimi dışındaki teşvikler de hesaba katılmaz.</p>
 <p>Asgari ücretli bir çalışanın maliyeti için <a href="${u('/asgari-ucret/')}">asgari ücret ${yil}</a> sayfasına bakın.</p>`,
   };
+}
+
+/** Verilen brüt ücretle doğan diğer haklar: fazla mesai, kıdem, ihbar, işsizlik ödeneği. */
+function haklarBolumu(B, brut, baslikOnEki) {
+  const { p, yil, u } = B;
+  const mesai = fazlaMesai({ brut, saat: 1, carpan: 1.5 });
+  // Yıl sonunda (Aralık) işten ayrılan, tam 5 yıl çalışmış bir kişi için örnek.
+  const sure = { yil: 5, ay: 0, gun: 0, cikisAy: 12, cikisYil: yil };
+  const kidem = kidemTazminati(p, { brut, sure });
+  const ihbar = ihbarTazminati(p, { brut, sure, gvOrani: p.gelirVergisi[0].oran });
+  const issizlik = issizlikOdenegi(p, { ortalamaBrut: brut, primGun: 600 });
+  return `<h2>${baslikOnEki} diğer haklar</h2>
+${dokumTablosu([
+    [`<a href="${u('/fazla-mesai-ucreti-hesaplama/')}">Fazla mesai</a>: bir saatin brüt ücreti (%50 zamlı)`, tl(mesai.zamliSaatlik)],
+    [`<a href="${u('/kidem-tazminati-hesaplama/')}">Kıdem tazminatı</a>: her tam yıl için (brüt)`, tl(kidem.esas)],
+    ['Kıdem tazminatı: 5 yıl çalışma için (net)', tl(kidem.net)],
+    [`<a href="${u('/ihbar-tazminati-hesaplama/')}">İhbar tazminatı</a>: 8 haftalık (brüt)`, tl(ihbar.brutTazminat)],
+    [`<a href="${u('/issizlik-maasi-hesaplama/')}">İşsizlik maaşı</a>: aylık (net)`, tl(issizlik.net)],
+  ])}
+<p class="not">${
+    kidem.tavanUygulandi
+      ? `Bu ücret, ${yil} yılı sonunda geçerli kıdem tazminatı tavanının (${tl(kidem.tavan)}) üstündedir; kıdem tazminatı tavan tutarı üzerinden hesaplanır.`
+      : `Bu ücret, ${yil} yılı sonunda geçerli kıdem tazminatı tavanının (${tl(kidem.tavan)}) altında olduğu için kıdem tazminatı ücretin tamamı üzerinden hesaplanır.`
+  } ${
+    issizlik.tavanUygulandi
+      ? `İşsizlik maaşı, brüt asgari ücretin ${yuzde(p.issizlikOdenegi.tavanOrani)}'i olan üst sınıra takılır.`
+      : `İşsizlik maaşı, son dört ayın brüt ortalamasının ${yuzde(p.issizlikOdenegi.oran)}'ı üzerinden hesaplanır ve üst sınıra takılmaz.`
+  } Tutarlar, ücretin giydirilmiş brüt ücrete eşit olduğu ve çıkışın Aralık ayında olduğu varsayımıyla verilmiştir; kendi tarihleriniz için ilgili aracı kullanın.</p>`;
 }
 
 function brutSayfasi(B, brut) {
@@ -211,7 +287,13 @@ function brutSayfasi(B, brut) {
 
   const tekDilim = ilk.gvMatrah <= p.gelirVergisi[0].ust;
   const tavanNotu = brut > au.sgkTavani ? `<p class="not">SGK ve işsizlik primi, prime esas kazanç tavanı olan ${tl(au.sgkTavani)} üzerinden hesaplanır; tavanı aşan kısımdan prim kesilmez.</p>` : '';
-  const tersBaglanti = B.netOzet.has(brut) ? `<p>Tersine hesap: <a href="${u(netYolu(brut))}">elinize ${tam(brut)} TL net geçmesi için gereken brüt maaş →</a></p>` : '';
+  const tersBaglanti = B.netSayfaVar.has(brut) ? `<p>Tersine hesap: <a href="${u(netYolu(brut))}">elinize ${tam(brut)} TL net geçmesi için gereken brüt maaş →</a></p>` : '';
+  const zamSatirlari = [10, 20, 30, 40, 50]
+    .map((n) => {
+      const e = brutZamNetEtkisi(p, brut, n);
+      return `<tr><th scope="row">%${n}</th><td>${sayi(e.yeniBrut)}</td><td class="net">${sayi(e.netSonra)}</td><td>${sayi(e.ortNetSonra)}</td><td>${sayi(e.ortNetSonra - e.ortNetOnce)}</td></tr>`;
+    })
+    .join('');
 
   return {
     yol: brutYolu(brut),
@@ -250,10 +332,32 @@ ${tavanNotu}
 <h2>${tam(brut)} TL brüt maaşın işverene maliyeti</h2>
 ${maliyetTablosu(p, ilk)}
 <p>Primlerini düzenli ödeyen işverenler SGK işveren payında indirimden yararlanır: imalat dışı sektörlerde ${puanYaz(t.genel)} puan, imalat sektöründe ${puanYaz(t.imalat)} puan. Ayrıntılı hesap için <a href="${u('/isveren-maliyeti-hesaplama/')}">işveren maliyeti hesaplama</a> aracını kullanın.</p>
+<h2>${tam(brut)} TL brüt maaşın yıllık dökümü</h2>
+${dokumTablosu([
+      ['Yıllık brüt ücret (12 ay)', tl(b.toplam.brut)],
+      ['SGK işçi payı', `− ${tl(b.toplam.sgkIsci)}`],
+      ['İşsizlik sigortası işçi payı', `− ${tl(b.toplam.issizlikIsci)}`],
+      ['Gelir vergisi', `− ${tl(b.toplam.gv)}`],
+      ['Damga vergisi', `− ${tl(b.toplam.dv)}`],
+      ['Yıllık net gelir', tl(b.toplam.net), 'toplam'],
+      ['İşverene yıllık maliyet (teşviksiz)', tl(b.toplam.maliyet)],
+    ])}
+<p>İşveren bu çalışan için yılda ${tl(b.toplam.maliyet)} öder; bunun ${tl(b.toplam.net)} kadarı çalışanın eline geçer. Aradaki ${tl(b.toplam.maliyet - b.toplam.net)} tutarındaki fark, işçi ve işveren primleri ile vergilerden oluşur ve toplam maliyetin ${yuzde(Math.round((1 - b.toplam.net / b.toplam.maliyet) * 1000) / 1000)} kadarıdır.</p>
+<h2>Günlük ve saatlik karşılığı</h2>
+${dokumTablosu([
+      ['Günlük brüt (aylık ÷ 30)', tl(brut / 30)],
+      ['Saatlik brüt (aylık ÷ 225)', tl(brut / 225)],
+      ['Günlük net — Ocak (aylık ÷ 30)', tl(o.netOcak / 30)],
+      ['Saatlik net — Ocak (aylık ÷ 225)', tl(o.netOcak / 225)],
+    ])}
 <h2>1.000 TL zam nete ne kadar yansır?</h2>
 <p>Brüt maaş 1.000 TL artıp ${tam(brut + 1000)} TL olursa Ocak neti ${tl(zamli.aylar[0].net - o.netOcak)} artar; on iki ayın ortalamasında net artış ${tl(zamli.toplam.ortalamaNet - o.ortalamaNet)} olur.</p>
-<h2>Yakın tutarlar</h2>
-${brutIzgara(B, komsular(B.brutlar, brut, 4))}
+<h2>${tam(brut)} TL brüt maaşa zam gelirse</h2>
+<div class="tablo-kap"><table class="tablo"><thead><tr><th scope="col">Zam oranı</th><th scope="col">Yeni brüt</th><th scope="col">Ocak neti</th><th scope="col">Yıllık ortalama net</th><th scope="col">Ortalama net artışı</th></tr></thead><tbody>${zamSatirlari}</tbody></table></div>
+<p class="not">Tutarlar TL'dir ve ${yil} yılı parametreleriyle hesaplanmıştır. Brüt maaş arttıkça üst vergi dilimine daha erken girildiği için net artış oranı brüt zam oranının altında kalabilir. Başka bir oran için <a href="${u('/zam-hesaplama/')}">zam hesaplama</a> aracını kullanın.</p>
+${haklarBolumu(B, brut, `${tam(brut)} TL brüt maaşla`)}
+<h2>Diğer sık aranan brüt maaşlar</h2>
+${brutIzgara(B, komsular(B.brutSayfa, brut, 4))}
 ${tersBaglanti}
 <h2>Başka bir tutar hesaplayın</h2>
 <form class="hesap" action="${u('/')}" method="get"><label class="alan"><span>Aylık brüt maaş (TL)</span><input name="brut" inputmode="decimal" autocomplete="off" required></label><button type="submit">Hesapla</button></form>
@@ -270,7 +374,9 @@ function netSayfasi(B, net) {
   const devam = os.netSabit
     ? `Bu düzeyde brüt maaş sabit kaldığında net de yıl boyunca değişmez.`
     : `Ücretiniz brüt olarak belirlendiyse (her ay ${tl(brutOcak)} brüt), vergi diliminiz yükseldikçe netiniz azalır ve Aralık ayında ${tl(os.netAralik)} olur. Ücretiniz net olarak kararlaştırıldıysa işveren, her ay ${tam(net)} TL ödeyebilmek için brütü artırır: brüt maaş Aralık ayında ${tl(nb.aylar[11].brut)}'ye ulaşır, on iki ayın ortalama brütü ${tl(nb.toplam.ortalamaBrut)} olur.`;
-  const tersBaglanti = B.brutOzet.has(net) ? `<p>Tersine hesap: <a href="${u(brutYolu(net))}">${tam(net)} TL brüt maaşın neti →</a></p>` : '';
+  const tersBaglanti = B.brutSayfaVar.has(net) ? `<p>Tersine hesap: <a href="${u(brutYolu(net))}">${tam(net)} TL brüt maaşın neti →</a></p>` : '';
+  const ekYuk = nb.toplam.maliyet - sabit.toplam.maliyet;
+  const netFarki = net * 12 - sabit.toplam.net;
 
   return {
     yol: netYolu(net),
@@ -293,8 +399,23 @@ ${bordroTablosu(sabit)}
 <p class="not">Renkli net tutarlar, net maaşın bir önceki aya göre düştüğü ayları gösterir.</p>
 <h2>İşverene maliyeti (Ocak)</h2>
 ${maliyetTablosu(p, nb.aylar[0])}
-<h2>Yakın tutarlar</h2>
-${netIzgara(B, komsular(B.netler, net, 4))}
+<h2>Net anlaşma ile brüt anlaşma arasındaki yıllık fark</h2>
+${dokumTablosu([
+      [`Net anlaşma: yıllık net gelir (12 × ${tam(net)} TL)`, tl(net * 12)],
+      [`Brüt anlaşma (${tl(brutOcak)} sabit): yıllık net gelir`, tl(sabit.toplam.net)],
+      ['Çalışanın yıllık net farkı', tl(netFarki), 'toplam'],
+      ['Net anlaşma: işverene yıllık maliyet (teşviksiz)', tl(nb.toplam.maliyet)],
+      ['Brüt anlaşma: işverene yıllık maliyet (teşviksiz)', tl(sabit.toplam.maliyet)],
+      ['İşverenin yıllık ek yükü', tl(ekYuk), 'toplam'],
+    ])}
+<p>${
+      netFarki < 0.005
+        ? `Bu düzeyde iki anlaşma türü arasında fark oluşmaz: vergi dilimi yıl içinde değişmediği için brüt de net de sabit kalır.`
+        : `Aynı Ocak maaşıyla başlayan iki sözleşme yıl sonunda ayrışır: ücret net olarak kararlaştırılmışsa çalışan yılda ${tl(netFarki)} daha fazla alır, işveren ise ${tl(ekYuk)} daha fazla öder. İş teklifini değerlendirirken ücretin brüt mü net mi yazıldığına bu yüzden dikkat edin; ayrıntısı <a href="${u('/rehber/brut-mu-net-mi/')}">brüt mü, net mi?</a> rehberindedir.`
+    }</p>
+${haklarBolumu(B, brutOcak, `${tam(net)} TL net maaşın Ocak brütüyle (${tl(brutOcak)})`)}
+<h2>Diğer sık aranan net maaşlar</h2>
+${netIzgara(B, komsular(B.netSayfa, net, 4))}
 ${tersBaglanti}
 <h2>Başka bir tutar hesaplayın</h2>
 <form class="hesap" action="${u('/netten-brute-maas-hesaplama/')}" method="get"><label class="alan"><span>Aylık net maaş (TL)</span><input name="net" inputmode="decimal" autocomplete="off" required></label><button type="submit">Hesapla</button></form>
@@ -304,10 +425,13 @@ ${tersBaglanti}
 
 function brutTablosuSayfasi(B) {
   const { yil, u } = B;
+  const ornekBrut = B.brutlar.includes(100000) ? 100000 : B.brutlar[Math.floor(B.brutlar.length / 2)];
+  const ornek = B.brutOzet.get(ornekBrut);
   const satirlar = B.brutlar
     .map((x) => {
       const o = B.brutOzet.get(x);
-      return `<tr><th scope="row"><a href="${u(brutYolu(x))}">${tam(x)} TL</a></th><td class="net">${sayi(o.netOcak)}</td><td>${sayi(o.ortalamaNet)}</td><td>${sayi(o.netAralik)}</td><td>${sayi(o.maliyet)}</td></tr>`;
+      const ad = B.brutSayfaVar.has(x) ? `<a href="${u(brutYolu(x))}">${tam(x)} TL</a>` : `${tam(x)} TL`;
+      return `<tr><th scope="row">${ad}</th><td class="net">${sayi(o.netOcak)}</td><td>${sayi(o.ortalamaNet)}</td><td>${sayi(o.netAralik)}</td><td>${sayi(o.maliyet)}</td></tr>`;
     })
     .join('');
   return {
@@ -316,18 +440,33 @@ function brutTablosuSayfasi(B) {
     aciklama: `${yil} yılı brüt–net maaş tablosu: ${tam(B.brutlar[0])} TL'den ${tam(B.brutlar.at(-1))} TL'ye ${B.brutlar.length} brüt tutarın Ocak neti, yıllık ortalama neti, Aralık neti ve işverene maliyeti.`,
     kirinti: [['/araclar/', 'Araçlar']],
     icerik: `<h1>Brüt–net maaş tablosu <span class="yil">${yil}</span></h1>
-<p class="giris">${B.brutlar.length} farklı brüt maaşın ${yil} yılındaki net karşılığı. Bir tutara tıklayarak 12 aylık ayrıntılı tabloyu ve kesinti dökümünü açabilirsiniz.</p>
+<p class="giris">${B.brutlar.length} farklı brüt maaşın ${yil} yılındaki net karşılığı tek tabloda. Bağlantılı tutarların 12 aylık ayrıntılı sayfası vardır; diğer tutarlar için <a href="${u('/')}">hesaplayıcıya</a> tutarı yazmanız yeterlidir.</p>
+<h2>Tablo nasıl okunur?</h2>
+<p>Aynı brüt maaşın neti yıl boyunca sabit kalmaz, çünkü gelir vergisi yılbaşından beri biriken matrah üzerinden hesaplanır. Bu yüzden tabloda tek bir net yerine üç rakam vardır:</p>
+<ul>
+<li><strong>Ocak neti:</strong> yılın ilk ayında ele geçen tutar. Maaşın yıl içindeki en yüksek neti çoğunlukla budur.</li>
+<li><strong>Ortalama net:</strong> on iki ayın net toplamının on ikiye bölümü. Yıllık bütçe yaparken ya da iki iş teklifini karşılaştırırken bakılması gereken rakam budur.</li>
+<li><strong>Aralık neti:</strong> yılın son ayında ele geçen tutar. Üst vergi dilimine giren maaşlarda Ocak netinden belirgin biçimde düşüktür.</li>
+</ul>
+<p>Örneğin ${tam(ornekBrut)} TL brüt maaşın neti Ocak ayında ${tl(ornek.netOcak)}, Aralık ayında ${tl(ornek.netAralik)} olur; yıl ortalaması ${tl(ornek.ortalamaNet)}'dir. Son sütundaki <strong>işverene maliyet</strong>, brüt maaşa SGK ve işsizlik sigortası işveren paylarının eklenmesiyle bulunan aylık tutardır (bu maaş için ${tl(ornek.maliyet)}).</p>
+<h2>${yil} brüt–net maaş tablosu</h2>
 <div class="tablo-kap"><table class="tablo"><thead><tr><th scope="col">Brüt maaş</th><th scope="col">Ocak neti</th><th scope="col">Ortalama net</th><th scope="col">Aralık neti</th><th scope="col">İşverene maliyet</th></tr></thead><tbody>${satirlar}</tbody></table></div>
-<p class="not">Tutarlar TL'dir. İşverene maliyet, teşviksiz aylık tutardır. Tabloda olmayan bir tutar için <a href="${u('/')}">brütten nete maaş hesaplama</a> aracını kullanın.</p>`,
+<p class="not">Tutarlar TL'dir. İşverene maliyet, teşviksiz aylık tutardır. Tabloda olmayan bir tutar için <a href="${u('/')}">brütten nete maaş hesaplama</a> aracını kullanın.</p>
+<h2>Net maaş neden brütle aynı oranda artmaz?</h2>
+<p>Tabloda aşağı indikçe brüt maaş ile net maaş arasındaki fark büyür. Bunun iki nedeni vardır. Birincisi, yüksek maaşlar üst gelir vergisi dilimlerine yılın daha erken aylarında girer. İkincisi, asgari ücrete kadar olan kazancın vergiden istisna olması herkes için aynı tutarda bir indirimdir; maaş yükseldikçe bu indirimin toplam içindeki payı küçülür. Öte yandan SGK primi yalnızca prime esas kazanç tavanına (${tl(asgariUcret(B.p, 1).sgkTavani)}) kadar kesilir; tavanın üstündeki maaşlarda prim sabit kalır.</p>
+<p>Dilimlerin nasıl işlediğini <a href="${u('/rehber/net-maas-neden-duser/')}">net maaş yıl içinde neden düşer?</a> rehberinde, hesabın yöntemini ve resmî kaynakları <a href="${u('/yontem-ve-kaynaklar/')}">yöntem ve kaynaklar</a> sayfasında bulabilirsiniz.</p>`,
   };
 }
 
 function netTablosuSayfasi(B) {
   const { yil, u } = B;
+  const ornekNet = B.netler.includes(60000) ? 60000 : B.netler[Math.floor(B.netler.length / 2)];
+  const ornek = B.netOzet.get(ornekNet);
   const satirlar = B.netler
     .map((x) => {
       const o = B.netOzet.get(x);
-      return `<tr><th scope="row"><a href="${u(netYolu(x))}">${tam(x)} TL</a></th><td class="net">${sayi(o.brutOcak)}</td><td>${sayi(o.ortalamaBrut)}</td><td>${sayi(o.brutAralik)}</td><td>${sayi(o.ortalamaMaliyet)}</td></tr>`;
+      const ad = B.netSayfaVar.has(x) ? `<a href="${u(netYolu(x))}">${tam(x)} TL</a>` : `${tam(x)} TL`;
+      return `<tr><th scope="row">${ad}</th><td class="net">${sayi(o.brutOcak)}</td><td>${sayi(o.ortalamaBrut)}</td><td>${sayi(o.brutAralik)}</td><td>${sayi(o.ortalamaMaliyet)}</td></tr>`;
     })
     .join('');
   return {
@@ -336,14 +475,29 @@ function netTablosuSayfasi(B) {
     aciklama: `${yil} yılı net–brüt maaş tablosu: ${tam(B.netler[0])} TL'den ${tam(B.netler.at(-1))} TL'ye ${B.netler.length} net tutar için gereken Ocak brütü, ortalama brüt ve işverene maliyet.`,
     kirinti: [['/araclar/', 'Araçlar']],
     icerik: `<h1>Net–brüt maaş tablosu <span class="yil">${yil}</span></h1>
-<p class="giris">${B.netler.length} farklı net maaş için ${yil} yılında gereken brüt maaş. Bir tutara tıklayarak aydan aya ayrıntılı tabloyu açabilirsiniz.</p>
+<p class="giris">${B.netler.length} farklı net maaş için ${yil} yılında gereken brüt maaş tek tabloda. Bağlantılı tutarların aydan aya ayrıntılı sayfası vardır; diğer tutarlar için <a href="${u('/netten-brute-maas-hesaplama/')}">hesaplayıcıya</a> tutarı yazmanız yeterlidir.</p>
+<h2>Tablo nasıl okunur?</h2>
+<p>Bu tablo, ücretin <strong>net</strong> olarak kararlaştırıldığı sözleşmeler içindir: çalışanın eline her ay aynı tutar geçer, bunun için gereken brüt maaşı işveren ayarlar. Gelir vergisi yıl içinde üst dilimlere çıktıkça aynı neti ödemek için daha yüksek brüt gerekir. Tablodaki üç brüt rakamı bunu gösterir:</p>
+<ul>
+<li><strong>Ocak brütü:</strong> yılın ilk ayında bu neti vermek için gereken brüt maaş.</li>
+<li><strong>Ortalama brüt:</strong> on iki ayın brüt toplamının on ikiye bölümü.</li>
+<li><strong>Aralık brütü:</strong> yılın son ayında aynı neti vermek için gereken brüt maaş.</li>
+</ul>
+<p>Örneğin her ay ${tam(ornekNet)} TL net ödemek için Ocak ayında ${tl(ornek.brutOcak)}, Aralık ayında ${tl(ornek.brutAralik)} brüt gerekir. Son sütun, işverenin bu çalışan için yıl boyunca ödediği aylık ortalama toplam maliyettir (${tl(ornek.ortalamaMaliyet)}).</p>
+<h2>${yil} net–brüt maaş tablosu</h2>
 <div class="tablo-kap"><table class="tablo"><thead><tr><th scope="col">Net maaş</th><th scope="col">Ocak brütü</th><th scope="col">Ortalama brüt</th><th scope="col">Aralık brütü</th><th scope="col">Ortalama maliyet</th></tr></thead><tbody>${satirlar}</tbody></table></div>
-<p class="not">Tutarlar TL'dir. Ortalama ve Aralık brütü, netin yıl boyunca sabit kaldığı (net ücret anlaşması) varsayımıyla hesaplanmıştır. Tabloda olmayan bir tutar için <a href="${u('/netten-brute-maas-hesaplama/')}">netten brüte maaş hesaplama</a> aracını kullanın.</p>`,
+<p class="not">Tutarlar TL'dir. Ortalama ve Aralık brütü, netin yıl boyunca sabit kaldığı (net ücret anlaşması) varsayımıyla hesaplanmıştır. Tabloda olmayan bir tutar için <a href="${u('/netten-brute-maas-hesaplama/')}">netten brüte maaş hesaplama</a> aracını kullanın.</p>
+<h2>Sözleşmeniz brüt ücret üzerindense</h2>
+<p>Ücretiniz brüt olarak yazılmışsa bu tablo size göre değildir: brütünüz sabit kalır, netiniz yıl içinde azalır. O durumda <a href="${u('/brut-maas-tablosu/')}">brüt–net maaş tablosuna</a> bakın. İki sözleşme türünün farkını ve iş teklifinde nelere dikkat edileceğini <a href="${u('/rehber/brut-mu-net-mi/')}">brüt mü, net mi?</a> rehberinde anlattık.</p>`,
   };
 }
 
 /** Bütün tutarların özetini bir kez hesaplar; sayfalar ve tablolar bu önbelleği kullanır. */
 export function ozetleriHazirla(B) {
+  B.brutSayfaVar = new Set(B.brutSayfa);
+  B.netSayfaVar = new Set(B.netSayfa);
+  for (const x of B.brutSayfa) if (!B.brutlar.includes(x)) throw new Error(`Brüt sayfa tutarı tabloda yok: ${x}`);
+  for (const x of B.netSayfa) if (!B.netler.includes(x)) throw new Error(`Net sayfa tutarı tabloda yok: ${x}`);
   B.brutOzet = new Map();
   for (const x of B.brutlar) {
     const b = yillikBordro(B.p, x);
@@ -364,7 +518,7 @@ export function uret(B) {
     isverenMaliyetiSayfasi(B),
     brutTablosuSayfasi(B),
     netTablosuSayfasi(B),
-    ...B.brutlar.map((x) => brutSayfasi(B, x)),
-    ...B.netler.map((x) => netSayfasi(B, x)),
+    ...B.brutSayfa.map((x) => brutSayfasi(B, x)),
+    ...B.netSayfa.map((x) => netSayfasi(B, x)),
   ];
 }

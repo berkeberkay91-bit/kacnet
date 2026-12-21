@@ -73,5 +73,7 @@ footer p{max-width:none}
 .alt-menu{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:8px}
 .alt-menu a{color:var(--soluk);font-weight:600;text-decoration:none}
 .alt-menu a:hover{color:var(--ana)}
+.kunye{border-top:1px solid var(--cizgi);padding-top:12px;margin-top:2.2em;max-width:none}
+@media(max-width:760px){header.ust .kap{flex-wrap:wrap;gap:0 14px;padding-top:8px;padding-bottom:6px;min-height:0}.menu{flex-basis:100%;flex-wrap:wrap;white-space:normal;overflow:visible}.menu a{padding:6px 9px}}
 @media(max-width:560px){.tablo th,.tablo td{padding:8px 9px}.tablo{font-size:.86rem}.ozet strong{font-size:1.18rem}}
 @media print{header.ust,footer,.hesap,.izgara{display:none}body{background:#fff}}
