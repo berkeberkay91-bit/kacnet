@@ -1,11 +1,11 @@
 // Rehber yazıları: hesaplayıcıların arkasındaki kuralları örneklerle anlatan özgün içerik.
 // Yazılardaki bütün rakamlar derleme sırasında hesap motorundan üretilir; parametreler değiştiğinde
 // örnekler de kendiliğinden güncellenir. Metinde elle yazılmış tutar bulunmaz.
-import { yillikBordro, nettenBrute, ozet, asgariUcret, AYLAR } from '../../ortak/bordro.js';
+import { yillikBordro, nettenBrute, ozet, asgariUcret, ayHesapla, yuvarla, AYLAR } from '../../ortak/bordro.js';
 import { sureHesapla, kidemTazminati, ihbarTazminati, issizlikOdenegi } from '../../ortak/tazminat.js';
 import { brutZamNetEtkisi, zamUygula, reelZam } from '../../ortak/zam.js';
 import { tl, tam, sayi, yuzde, binde, AY_DE, tarihYaz } from '../../ortak/bicim.js';
-import { dokumTablosu, bordroTablosu } from '../../ortak/gorunum.js';
+import { dokumTablosu, bordroTablosu, maliyetTablosu } from '../../ortak/gorunum.js';
 import { brutYolu } from '../tutarlar.js';
 import { aciklananAsgari } from './asgari.js';
 
@@ -63,7 +63,78 @@ const YAZILAR = [
     ozet: 'Brüt zam nete nasıl yansır, reel zam nedir, zam teklifi nasıl değerlendirilir?',
     uret: zamYazisi,
   },
+  {
+    yol: `${KOK}2027-asgari-ucret/`,
+    ad: '2027 asgari ücreti: ne değişti, kimi etkiler?',
+    ozet: 'Net ve brüt tutar, kesintiler, işverene maliyet ve henüz belli olmayanlar.',
+    uret: asgari2027Yazisi,
+  },
 ];
+
+/**
+ * 2027 asgari ücretinin parametreleri. Yıl dönmeden `sonrakiYil` alanından, döndükten sonra 2027 yıl
+ * bloğundan okunur; rakam metne elle yazılmaz.
+ */
+function asgari2027(B) {
+  const P = B.S.P;
+  const onceki = P.yillar['2026'];
+  const blok = P.yillar['2027'];
+  const s = P.sonrakiYil;
+  if (blok) return { onceki, p: blok, tarifeVar: true, kaynak: P.kaynaklar[0].url };
+  if (s?.yil === 2027 && s.asgariBrut > 0) return { onceki, p: { ...onceki, asgariUcret: [{ ay: 1, brut: s.asgariBrut }] }, tarifeVar: false, kaynak: s.kaynak };
+  throw new Error('2027 asgari ücreti veride yok; yazı yayımlanamaz');
+}
+
+function asgari2027Yazisi(B, yazi) {
+  const { u } = B;
+  const { onceki, p, tarifeVar, kaynak } = asgari2027(B);
+  const eski = asgariUcret(onceki, 12);
+  const yeni = asgariUcret(p, 1);
+  const kayit = ayHesapla(p, 1, yeni.brut).kayit;
+  const eskiKayit = ayHesapla(onceki, 12, eski.brut).kayit;
+  const oran = Math.round((yeni.brut / eski.brut - 1) * 10000) / 10000;
+  const satir = (ad, a, b) => `<tr><th scope="row">${ad}</th><td>${sayi(a)}</td><td class="net">${sayi(b)}</td><td>${sayi(b - a)}</td></tr>`;
+  const ustSinir = (q, brut) => issizlikOdenegi(q, { ortalamaBrut: brut * 10, primGun: 600 }).net;
+  return {
+    baslik: `2027 Asgari Ücreti Net ${tam(yeni.net)} TL: Ne Değişti, Kimi Etkiler?`,
+    aciklama: `2027 asgari ücreti net ${tl(yeni.net)}, brüt ${tl(yeni.brut)}. 2026 ile karşılaştırma, kesintiler, işverene maliyet, asgari ücretin üstünde kazananlara etkisi ve henüz açıklanmayan rakamlar.`,
+    icerik: `<h1>2027 asgari ücreti: ne değişti, kimi etkiler?</h1>
+<p class="yanit"><strong>2027 yılında net asgari ücret ${tl(yeni.net)}, brüt asgari ücret ${tl(yeni.brut)}.</strong> Net tutar 2026'ya göre ayda ${tl(yuvarla(yeni.net - eski.net))} fazla; artış ${yuzde(oran)}.</p>
+<p>Tutar, Asgari Ücret Tespit Komisyonu'nun 22 Aralık 2026'daki üçüncü toplantısının ardından açıklandı ve 1 Ocak 2027 ile 31 Aralık 2027 arasında geçerlidir. Rakamların kaynağı <a href="${kaynak}" rel="nofollow noopener">Çalışma ve Sosyal Güvenlik Bakanlığı</a>'dır.</p>
+<h2>2026 ile 2027 yan yana</h2>
+<div class="tablo-kap"><table class="tablo"><thead><tr><th scope="col">Aylık, TL</th><th scope="col">2026</th><th scope="col">2027</th><th scope="col">Fark</th></tr></thead><tbody>${[
+      satir('Brüt asgari ücret', eski.brut, yeni.brut),
+      satir('Net asgari ücret', eski.net, yeni.net),
+      satir('İşverene maliyet (indirimsiz)', eskiKayit.maliyet, kayit.maliyet),
+      satir('Günlük brüt (÷ 30)', eski.brut / 30, yeni.brut / 30),
+      satir('Saatlik brüt (÷ 225)', eski.brut / 225, yeni.brut / 225),
+    ].join('')}</tbody></table></div>
+<h2>Brütten nete: yalnızca iki kesinti var</h2>
+<p>Asgari ücretten gelir vergisi ve damga vergisi alınmaz. Brüt tutardan ${yuzde(p.sgk.isciOran)} SGK işçi payı (${tl(yeni.sgk)}) ve ${yuzde(p.sgk.isciIssizlikOran)} işsizlik sigortası işçi payı (${tl(yeni.issizlik)}) düşülür, geriye ${tl(yeni.net)} kalır. Medeni durum ve çocuk sayısı bu tutarı değiştirmez. Vergi alınmadığı için net ücret yıl içinde de düşmez; yıllık toplamı ${tl(yuvarla(yeni.net * 12))} eder.</p>
+<h2>İşverene kaça mal oluyor?</h2>
+${maliyetTablosu(p, kayit)}
+<p>Primlerini düzenli ödeyen işverenler indirimli satırlardan yararlanır. Yemek, yol ve kıdem tazminatı karşılığı gibi giderler bu tutarlara dâhil değildir.</p>
+<h2>Yeni tutar ne zaman ele geçer?</h2>
+<p>Zam Ocak 2027 çalışmasından başlar. Aralık ayının ücreti, Ocak ayında ödense bile 2026 tutarı üzerinden hesaplanır. Ücretiniz ay sonunda ya da izleyen ayın başında yatıyorsa zamlı ilk ödeme Ocak sonunda veya Şubat başında gelir.</p>
+<h2>Asgari ücretin üstünde kazanıyorsanız</h2>
+<ul>
+<li><strong>Maaşınıza kendiliğinden zam gelmez.</strong> Asgari ücret artışı, bunun üstünde ücret alanlara zam yapma zorunluluğu getirmez; zam sözleşmenize ve işvereninize bağlıdır. Ancak brüt ücretiniz ${tl(yeni.brut)} tutarının altında kalıyorsa Ocak ayından itibaren en az bu tutara çıkarılması gerekir.</li>
+<li><strong>Vergi istisnanız büyür.</strong> Her çalışanın maaşının asgari ücrete kadar olan kısmı vergiden istisnadır. Brütünüz aynı kalsa bile bu kısım büyüdüğü için netiniz artar.</li>
+<li><strong>Prim tavanı yükselir.</strong> Tavan brüt asgari ücretin ${p.sgk.tavanCarpani} katıdır; bu kat değişmezse ${tl(eski.sgkTavani)} olan aylık tavan ${tl(yeni.sgkTavani)} olur ve tavanın üstünde kazananların prim kesintisi artar.</li>
+<li><strong>İşsizlik maaşının üst sınırı yükselir.</strong> Üst sınır brüt asgari ücrete bağlıdır; bugünkü kurallarla aylık net ${tl(ustSinir(onceki, eski.brut))} tutarından ${tl(ustSinir(p, yeni.brut))} tutarına çıkar.</li>
+</ul>
+<h2>${tarifeVar ? '2027 maaş hesapları' : 'Henüz belli olmayanlar'}</h2>
+${
+      tarifeVar
+        ? `<p>2027 gelir vergisi dilimleri de yayımlandı; bu sitedeki bütün maaş hesapları 2027 parametreleriyle yapılır.</p>`
+        : `<p>Asgari ücretin netini hesaplamak için vergi dilimlerine gerek yoktur, daha yüksek maaşlar için ise vardır. 2027'nin gelir vergisi dilimleri ${tarihYaz(B.S.P.surum)} itibarıyla Resmî Gazete'de yayımlanmadı; Ocak 2027 kıdem tazminatı tavanı da açıklanmadı. Basında dolaşan dilim rakamları beklentidir. Resmî tutarlar yayımlanana kadar bu sitedeki diğer maaş hesapları 2026 parametreleriyle yapılır.</p>`
+    }
+<h2>Sıradaki adım</h2>
+<p>Kendi maaşınıza zam uygulamak için <a href="${u('/zam-hesaplama/')}">zam hesaplama</a>, brütünüzün netini görmek için <a href="${u('/')}">brütten nete maaş hesaplama</a> aracını kullanın. Zam teklifini nasıl okuyacağınızı <a href="${u('/rehber/zam-donemi-rehberi/')}">zam döneminde maaş hesabı</a> yazısında, önceki yılların tutarlarını <a href="${u('/asgari-ucret/')}">asgari ücret</a> sayfasında bulabilirsiniz.</p>
+<p class="not kunye">Hazırlayan: ${B.S.siteAdi}. Hesap yöntemi ve resmî kaynakların listesi <a href="${u('/yontem-ve-kaynaklar/')}">yöntem ve kaynaklar</a> sayfasındadır. Bu yazı genel bilgilendirme amaçlıdır.</p>
+${digerYazilar(B, yazi.yol)}`,
+  };
+}
 
 function digerYazilar(B, yol) {
   return `<h2>Diğer rehber yazıları</h2>
