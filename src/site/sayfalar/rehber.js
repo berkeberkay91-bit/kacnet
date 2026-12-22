@@ -7,6 +7,7 @@ import { brutZamNetEtkisi, zamUygula, reelZam } from '../../ortak/zam.js';
 import { tl, tam, sayi, yuzde, binde, AY_DE, tarihYaz } from '../../ortak/bicim.js';
 import { dokumTablosu, bordroTablosu } from '../../ortak/gorunum.js';
 import { brutYolu } from '../tutarlar.js';
+import { aciklananAsgari } from './asgari.js';
 
 const KOK = '/rehber/';
 const KIRINTI = [[KOK, 'Rehber']];
@@ -333,6 +334,7 @@ function zamYazisi(B, yazi) {
   const z = zamUygula(brut, oran);
   const enflasyon = 35;
   const reel = reelZam(oran, enflasyon);
+  const acik = aciklananAsgari(B.S.P, p, yil);
   const reelYaz = (x) => `${x < 0 ? '−' : ''}%${sayi(Math.abs(x)).replace(/,00$/, '').replace(/(,\d)0$/, '$1')}`;
   const satirlar = [10, 20, 30, 40, 50]
     .map((n) => {
@@ -359,6 +361,7 @@ function zamYazisi(B, yazi) {
 <p>Örneğin %${oran} zam alan bir çalışan için aynı dönemde enflasyon %${enflasyon} ise reel zam ${reelYaz(reel)} olur. Maaş rakam olarak artmış, alım gücü ise azalmıştır. Enflasyon %${oran}'un altında kaldığında reel zam artıya geçer. Kendi oranlarınızla denemek için <a href="${u('/zam-hesaplama/')}">zam hesaplama</a> aracındaki enflasyon alanını kullanın.</p>
 <h2>Asgari ücret zammı sizin maaşınızı nasıl etkiler?</h2>
 <p>Asgari ücret artışı yalnızca asgari ücretlileri ilgilendirmez. Üç kanaldan bütün ücretlilere yansır:</p>
+${acik ? `<p><strong>${acik.yil} asgari ücreti net ${tl(acik.au.net)}, brüt ${tl(acik.au.brut)} olarak açıklandı;</strong> artış ${yuzde(acik.oran)} oranındadır ve 1 Ocak ${acik.yil}'de yürürlüğe girer. Bu yazıdaki örnekler ${yil} parametreleriyledir; ${acik.yil} vergi dilimleri yayımlandığında güncellenir.</p>` : ''}
 <ul>
 <li><strong>Vergi istisnası büyür.</strong> Maaşın asgari ücrete kadar olan kısmı gelir ve damga vergisinden istisna olduğu için, asgari ücret arttığında brütü değişmeyen çalışanın da neti artar.</li>
 <li><strong>SGK prim tavanı yükselir.</strong> Tavan asgari ücretin ${p.sgk.tavanCarpani} katıdır; tavanın üstünde ücret alanların prim kesintisi artar.</li>

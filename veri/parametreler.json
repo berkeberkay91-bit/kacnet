@@ -1,7 +1,7 @@
 {
-  "surum": "2026-12-07",
+  "surum": "2026-12-22",
   "guncelYil": 2026,
-  "sonrakiYil": { "yil": 2027, "asgariBrut": null, "asgariNet": null, "aciklanmaTarihi": null, "kaynak": null },
+  "sonrakiYil": { "yil": 2027, "asgariBrut": 42966, "asgariNet": 36521.1, "aciklanmaTarihi": "2026-12-22", "kaynak": "https://www.csgb.gov.tr/poco-pages/asgari-ucret/" },
   "yillar": {
     "2026": {
       "asgariUcret": [{ "ay": 1, "brut": 33030 }],

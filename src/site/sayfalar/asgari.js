@@ -40,7 +40,7 @@ export function aciklananAsgari(P, p, yil) {
 
 function aciklananBolumu(B, a) {
   const { p, yil } = B;
-  return `<h2>${a.yil} asgari ücreti ne kadar oldu?</h2>
+  return `<h2 id="yeni-yil">${a.yil} asgari ücreti ne kadar oldu?</h2>
 <p class="yanit"><strong>${a.yil} yılı asgari ücreti net ${tl(a.au.net)}, brüt ${tl(a.au.brut)} olarak açıklandı.</strong> ${yil} yılındaki tutara göre artış ${yuzde(a.oran)} oranındadır; net asgari ücret aylık ${tl(a.netArtis)} artar. Yeni tutar 1 Ocak ${a.yil} tarihinden itibaren geçerlidir.</p>
 ${dokumTablosu([
     [`${a.yil} brüt asgari ücret`, tl(a.au.brut)],
@@ -99,18 +99,20 @@ function asgariSayfasi(B) {
   const ilk = yillikBordro(p, au.brut).aylar[0];
   const alt = issizlikOdenegi(p, { ortalamaBrut: au.brut, primGun: 600 });
   const ust = issizlikOdenegi(p, { ortalamaBrut: au.brut * 10, primGun: 600 });
+  const acik = aciklananAsgari(B.S.P, p, yil);
   const destek = p.asgariUcretDestegi
     ? `<p>Koşulları sağlayan işverenlere ${yil} yılında çalışan başına aylık ${tl(p.asgariUcretDestegi)} asgari ücret desteği verilir; destek yukarıdaki tabloya dâhil değildir.</p>`
     : '';
   return {
     yol: '/asgari-ucret/',
     kurlu: true,
-    baslik: `Asgari Ücret ${yil} Ne Kadar? Net, Brüt Hesaplama ve Zam`,
-    aciklama: `${yil} asgari ücreti net ${tl(au.net)}, brüt ${tl(au.brut)}. Kesintiler, işverene maliyet, günlük ve saatlik asgari ücret, döviz karşılığı ve yıllara göre asgari ücret tablosu.`,
+    baslik: acik ? `Asgari Ücret ${acik.yil} ve ${yil}: Net, Brüt ve Zam Oranı` : `Asgari Ücret ${yil} Ne Kadar? Net, Brüt Hesaplama ve Zam`,
+    aciklama: `${acik ? `${acik.yil} asgari ücreti net ${tl(acik.au.net)}, brüt ${tl(acik.au.brut)} olarak açıklandı. ` : ''}${yil} asgari ücreti net ${tl(au.net)}, brüt ${tl(au.brut)}. Kesintiler, işverene maliyet, günlük ve saatlik asgari ücret, döviz karşılığı ve yıllara göre asgari ücret tablosu.`,
     alternatif: { en: '/en/turkey-minimum-wage/' },
     kirinti: [['/araclar/', 'Araçlar']],
     icerik: `<h1>Asgari ücret <span class="yil">${yil}</span>: net, brüt ve işverene maliyeti</h1>
 <p class="yanit"><strong>${yil} yılında net asgari ücret ${tl(au.net)}, brüt asgari ücret ${tl(au.brut)}'dir.</strong> Asgari ücret gelir vergisinden ve damga vergisinden istisna olduğu için net tutar yıl boyunca değişmez. Bir asgari ücretlinin işverene aylık maliyeti teşviksiz ${tl(ilk.maliyet)}'dir.</p>
+${acik ? `<p class="yanit"><strong>1 Ocak ${acik.yil}'den itibaren net asgari ücret ${tl(acik.au.net)}, brüt asgari ücret ${tl(acik.au.brut)} olacak</strong> (zam ${yuzde(acik.oran)}). <a href="#yeni-yil">${acik.yil} kesintileri ve işverene maliyeti ↓</a></p>` : ''}
 ${ozetKartlari([
       { etiket: 'Net asgari ücret', deger: tl(au.net), vurgu: true },
       { etiket: 'Brüt asgari ücret', deger: tl(au.brut) },
@@ -145,8 +147,8 @@ ${dokumTablosu([
     ])}
 ${dovizBolumu(B, au)}
 ${
-      aciklananAsgari(B.S.P, p, yil)
-        ? aciklananBolumu(B, aciklananAsgari(B.S.P, p, yil))
+      acik
+        ? aciklananBolumu(B, acik)
         : `<h2>${yil + 1} asgari ücreti ne kadar olacak?</h2>
 <p>${yil + 1} asgari ücreti ${tarihYaz(B.S.P.surum)} itibarıyla açıklanmadı; açıklandığında bu sayfa güncellenecektir. O zamana kadar farklı zam oranlarında net ve brüt asgari ücretin ne olacağını <a href="${u(SENARYO_YOLU)}">${yil + 1} asgari ücret zam senaryoları</a> sayfasında görebilirsiniz.</p>`
     }

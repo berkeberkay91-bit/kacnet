@@ -7,7 +7,7 @@ import path from 'node:path';
 import { ayarYukle, KOK } from './ayar.js';
 import { sablonKur } from './sablon.js';
 import { kurGetir } from './kur.js';
-import { brutTutarlar, netTutarlar, brutSayfalari, netSayfalari } from './tutarlar.js';
+import { brutTutarlar, netTutarlar, brutSayfalari, netSayfalari, altindaKalanlar } from './tutarlar.js';
 import { asgariUcret } from '../ortak/bordro.js';
 import * as maas from './sayfalar/maas.js';
 import * as asgari from './sayfalar/asgari.js';
@@ -22,7 +22,7 @@ import { yonlendirmeler } from './sayfalar/yonlendirme.js';
 const basla = Date.now();
 // Sayfa metinlerinin ya da şablonun elle son değiştirildiği gün. Site haritasındaki "lastmod" için
 // veri sürümüyle karşılaştırılır, yeni olan yazılır; içerik elle değiştiğinde güncelleyin.
-const ICERIK_TARIHI = '2026-12-21';
+const ICERIK_TARIHI = '2026-12-22';
 const cikti = path.join(fileURLToPath(KOK), 'dist');
 const ozetle = (icerik) => createHash('sha1').update(icerik).digest('hex');
 let toplamBayt = 0;
@@ -50,11 +50,13 @@ for (const [ad, icerik] of varliklar) yaz(`${varlik}/${ad}`, icerik);
 
 const { u, tamUrl, sayfa, yonlendirme } = sablonKur(S, varlik);
 const au = asgariUcret(S.p, 1);
+const eskiAsgari = Object.entries(S.P.yillar).filter(([y]) => Number(y) < S.yil).flatMap(([, b]) => b.asgariUcret.map((x) => x.brut));
 // brutlar/netler: tablo satırları. brutSayfa/netSayfa: kendi sayfası olan (az sayıda) tutar.
 const B = {
   S, p: S.p, yil: S.yil, u, kur, gecmis: S.gecmis,
   brutlar: brutTutarlar(au.brut), netler: netTutarlar(au.net),
   brutSayfa: brutSayfalari(au.brut), netSayfa: netSayfalari(au.net),
+  altindaKalan: altindaKalanlar(au.brut, au.net, eskiAsgari),
 };
 maas.ozetleriHazirla(B);
 

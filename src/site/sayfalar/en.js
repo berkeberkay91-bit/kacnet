@@ -3,7 +3,7 @@ import { yillikBordro, asgariUcret, ozet } from '../../ortak/bordro.js';
 import { enSayi, enTam, yuzde, tarihYaz } from '../../ortak/bicim.js';
 import { ozetKartlari, maliyetTablosu, dokumTablosu } from '../../ortak/gorunum.js';
 import { maasFormu } from './maas.js';
-import { gecmisTablosu } from './asgari.js';
+import { gecmisTablosu, aciklananAsgari } from './asgari.js';
 import { epostaBaglantisi } from './kurumsal.js';
 
 const try_ = (x) => `${enSayi(x)} TRY`;
@@ -68,6 +68,7 @@ function asgariUcretEn(B) {
   const { p, yil, u, kur } = B;
   const au = asgariUcret(p, 1);
   const ilk = yillikBordro(p, au.brut).aylar[0];
+  const acik = aciklananAsgari(B.S.P, p, yil);
   const doviz = kur
     ? `<h2>Minimum wage in US dollars and euros</h2>
 ${dokumTablosu([
@@ -84,9 +85,10 @@ ${dokumTablosu([
     alternatif: { tr: '/asgari-ucret/' },
     kirinti: [['/en/', 'Salary calculator']],
     baslik: `Turkey Minimum Wage ${yil}: Net, Gross and Employer Cost`,
-    aciklama: `Turkey's minimum wage in ${yil} is ${enSayi(au.net)} TRY net and ${enSayi(au.brut)} TRY gross per month. Deductions, employer cost, USD and EUR equivalents and the minimum wage history since 2016.`,
+    aciklama: `${acik ? `Turkey's ${acik.yil} minimum wage: ${enSayi(acik.au.net)} TRY net, ${enSayi(acik.au.brut)} TRY gross. ` : ''}Turkey's minimum wage in ${yil} is ${enSayi(au.net)} TRY net and ${enSayi(au.brut)} TRY gross per month. Deductions, employer cost, USD and EUR equivalents and the minimum wage history since 2016.`,
     icerik: `<h1>Turkey minimum wage <span class="yil">${yil}</span></h1>
 <p class="yanit"><strong>In ${yil} the monthly minimum wage in Turkey is ${try_(au.net)} net and ${try_(au.brut)} gross.</strong> The minimum wage is exempt from income tax and stamp tax, so the net amount is the same every month. It costs an employer ${try_(ilk.maliyet)} per month before incentives.</p>
+${acik ? `<p class="yanit"><strong>From 1 January ${acik.yil} the minimum wage will be ${try_(acik.au.net)} net and ${try_(acik.au.brut)} gross per month</strong>, an increase of ${yuzde(acik.oran, 'en')}. The employer cost will be ${try_(acik.kayit.maliyet)} before incentives, at current contribution rates.${acik.kaynak ? ` Source: <a href="${acik.kaynak}" rel="nofollow noopener">Ministry of Labour and Social Security</a>${acik.tarih ? `, announced on ${tarihYaz(acik.tarih, 'en')}` : ''}.` : ''} All other figures on this page are for ${yil}.</p>` : ''}
 ${ozetKartlari([
       { etiket: 'Net minimum wage', deger: try_(au.net), vurgu: true },
       { etiket: 'Gross minimum wage', deger: try_(au.brut) },

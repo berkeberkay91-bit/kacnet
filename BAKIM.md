@@ -12,6 +12,9 @@ Başka hiçbir iş yapılmaz.
 2. **Her rakam resmî metinden okunur.** Geçerli kaynaklar: `resmigazete.gov.tr`, `csgb.gov.tr`, `gib.gov.tr`,
    `sgk.gov.tr`, `iskur.gov.tr`, `hmb.gov.tr`, `tccb.gov.tr`, `iletisim.gov.tr`. Haber siteleri yalnızca resmî
    belgeyi bulmak için kullanılabilir; rakam oradan alınmaz. Tahmin, yuvarlama, “muhtemelen” yoktur.
+   Bakanlığın asgari ücret tablosu (`csgb.gov.tr/poco-pages/asgari-ucret/` ve oradaki PDF) yeni yılın tarih
+   aralığını yazıyorsa tek başına yeterli resmî kaynaktır; Resmî Gazete'de yayımlanması beklenmez. Açıklanma
+   tarihi tabloda yazmıyorsa Bakanlığın haber sayfasından ya da basından alınabilir.
 3. **Yıl ve yürürlük tarihi metinde açıkça yazmalıdır.** Geçen yılın sayfasını yeni yıl sanmak en olası hatadır.
 4. **Emin değilsen gönderme.** Resmî siteye erişilemiyorsa, metin okunamıyorsa ya da iki resmî kaynak birbirini
    tutmuyorsa hiçbir değişiklik yapma; durumu raporla. Bir sonraki çalıştırma yeniden dener.

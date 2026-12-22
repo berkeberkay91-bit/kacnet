@@ -13,26 +13,38 @@ function aralik(bas, son, adim) {
   return liste;
 }
 
+const BRUT_LISTE = [
+  ...aralik(34000, 100000, 500),
+  ...aralik(101000, 150000, 1000),
+  ...aralik(155000, 300000, 5000),
+  ...aralik(325000, 500000, 25000),
+  ...aralik(550000, 1000000, 50000),
+];
+
 export function brutTutarlar(asgariBrut) {
-  const ham = [
-    asgariBrut,
-    ...aralik(34000, 100000, 500),
-    ...aralik(101000, 150000, 1000),
-    ...aralik(155000, 300000, 5000),
-    ...aralik(325000, 500000, 25000),
-    ...aralik(550000, 1000000, 50000),
-  ];
-  return [...new Set(ham)].filter((x) => x >= asgariBrut).sort((a, b) => a - b);
+  return [...new Set([asgariBrut, ...BRUT_LISTE])].filter((x) => x >= asgariBrut).sort((a, b) => a - b);
 }
 
+const NET_LISTE = [
+  ...aralik(29000, 80000, 500),
+  ...aralik(81000, 120000, 1000),
+  ...aralik(125000, 250000, 5000),
+  ...aralik(275000, 500000, 25000),
+];
+
 export function netTutarlar(asgariNet) {
-  const ham = [
-    ...aralik(29000, 80000, 500),
-    ...aralik(81000, 120000, 1000),
-    ...aralik(125000, 250000, 5000),
-    ...aralik(275000, 500000, 25000),
-  ];
-  return [...new Set(ham)].filter((x) => x >= asgariNet).sort((a, b) => a - b);
+  return NET_LISTE.filter((x) => x >= asgariNet);
+}
+
+/**
+ * Yeni yılın asgari ücretinin altında kaldığı için artık üretilmeyen tutarlar. Eski adresleri
+ * (geçen yılın asgari ücret sayfası dâhil) boşa düşmesin diye asgari ücret sayfasına yönlendirilir.
+ */
+export function altindaKalanlar(asgariBrut, asgariNet, eskiAsgariBrutler = []) {
+  return {
+    brut: [...new Set([...eskiAsgariBrutler, ...BRUT_LISTE])].filter((x) => x < asgariBrut),
+    net: NET_LISTE.filter((x) => x < asgariNet),
+  };
 }
 
 /** Kendi sayfası olan brüt tutarlar: asgari ücret ve en çok aranan yuvarlak tutarlar. */
