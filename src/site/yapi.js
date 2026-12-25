@@ -22,7 +22,7 @@ import { yonlendirmeler } from './sayfalar/yonlendirme.js';
 const basla = Date.now();
 // Sayfa metinlerinin ya da şablonun elle son değiştirildiği gün. Site haritasındaki "lastmod" için
 // veri sürümüyle karşılaştırılır, yeni olan yazılır; içerik elle değiştiğinde güncelleyin.
-const ICERIK_TARIHI = '2026-12-22';
+const ICERIK_TARIHI = '2026-12-26';
 const cikti = path.join(fileURLToPath(KOK), 'dist');
 const ozetle = (icerik) => createHash('sha1').update(icerik).digest('hex');
 let toplamBayt = 0;

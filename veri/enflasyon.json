@@ -1,0 +1,17 @@
+{
+  "aciklama": "Sıradaki emekli ve memur zammının dayandığı TÜFE verisi. Rakamlar yalnızca TÜİK bültenlerinden alınır. Dönemin altı ayı da yayımlanınca kesinOran alanına altı aylık oran yazılır.",
+  "donem": { "yil": 2027, "ay": "Ocak" },
+  "baz": { "ay": "Haziran 2026", "yilIci": 17.76, "bulten": "https://veriportali.tuik.gov.tr/tr/press/58289" },
+  "aylar": [
+    { "ay": "Temmuz 2026", "aylik": 1.78, "yilIci": 19.86, "bulten": "https://veriportali.tuik.gov.tr/tr/press/58297" },
+    { "ay": "Ağustos 2026", "aylik": 1.84, "yilIci": 22.07, "bulten": "https://veriportali.tuik.gov.tr/tr/press/58290" },
+    { "ay": "Eylül 2026", "aylik": 1.84, "yilIci": 24.32, "bulten": "https://veriportali.tuik.gov.tr/tr/press/58298" },
+    { "ay": "Ekim 2026", "aylik": 2.58, "yilIci": 27.52, "bulten": "https://veriportali.tuik.gov.tr/tr/press/58291" },
+    { "ay": "Kasım 2026", "aylik": 1.11, "yilIci": 28.94, "bulten": "https://veriportali.tuik.gov.tr/tr/press/58299" }
+  ],
+  "eksikAy": "Aralık 2026",
+  "sonVeri": "2026-12-03",
+  "sonrakiBulten": "2027-01-04",
+  "kesinOran": null,
+  "enDusukAylik": { "tutar": 23552, "kanun": "7590 sayılı Kanun, madde 16", "tarih": "2026-07-31", "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/07/20260731-2.htm" }
+}
